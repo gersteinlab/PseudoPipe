@@ -59,25 +59,24 @@ mkdir dna pep mysql
 Download DNA files into the dna directory (do not decompress .gz):
 
 ```bash
-wget ftp://ftp.ensembl.org/pub/release-99/fasta/pan_troglodytes/dna/Pan_troglodytes.Pan_tro_3.0.dna.chromosome.*.fa.gz -P dna/
-wget ftp://ftp.ensembl.org/pub/release-99/fasta/pan_troglodytes/dna/Pan_troglodytes.Pan_tro_3.0.dna_rm.chromosome.*.fa.gz -P dna/
+wget https://ftp.ensembl.org/pub/release-115/fasta/homo_sapiens/dna/Homo_sapiens.GRCh38.dna.chromosome.*.fa.gz -P dna/
 ```
 
 Download peptide file into the pep directory:
 
 ```bash
-wget ftp://ftp.ensembl.org/pub/release-99/fasta/pan_troglodytes/pep/Pan_troglodytes.Pan_tro_3.0.pep.all.fa.gz -P pep/
+wget https://ftp.ensembl.org/pub/release-115/fasta/homo_sapiens/pep/	Homo_sapiens.GRCh38.pep.all.fa.gz -P pep/
 ```
 
 Download MySQL annotation files into the mysql directory: 
 
 ```bash
-ftp://ftp.ensembl.org/pub/release-99/mysql/pan_troglodytes_core_99_3/exon_transcript.txt.gz 
-ftp://ftp.ensembl.org/pub/release-99/mysql/pan_troglodytes_core_99_3/exon.txt.gz
-ftp://ftp.ensembl.org/pub/release-99/mysql/pan_troglodytes_core_99_3/pan_troglodytes_core_99_3.sql.gz
-ftp://ftp.ensembl.org/pub/release-99/mysql/pan_troglodytes_core_99_3/seq_region.txt.gz
-ftp://ftp.ensembl.org/pub/release-99/mysql/pan_troglodytes_core_99_3/transcript.txt.gz
-ftp://ftp.ensembl.org/pub/release-99/mysql/pan_troglodytes_core_99_3/translation.txt.gz
+https://ftp.ensembl.org/pub/release-115/mysql/homo_sapiens_core_115_38/exon_transcript.txt.gz 
+https://ftp.ensembl.org/pub/release-115/mysql/homo_sapiens_core_115_38/exon.txt.gz
+https://ftp.ensembl.org/pub/release-115/mysql/homo_sapiens_core_115_38/homo_sapiens_core_115_38.sql.gz
+https://ftp.ensembl.org/pub/release-115/mysql/homo_sapiens_core_115_38/seq_region.txt.gz
+https://ftp.ensembl.org/pub/release-115/mysql/homo_sapiens_core_115_38/transcript.txt.gz
+https://ftp.ensembl.org/pub/release-115/mysql/homo_sapiens_core_115_38/translation.txt.gz
 ```
 
 ## Step 3. Process ENSEMBL Files
@@ -134,11 +133,11 @@ Run the main pipeline script:
 
 ```bash
 pathTo/PseudoPipe/ext/ppipe.sh \
-pathTo/ppipe_output/panTro3 \
-pathTo/ppipe_input/panTro3/dna/dna_rm.fa \
-pathTo/ppipe_input/panTro3/dna/Pan_troglodytes.Pan_tro_3.0.dna.chromosome.%s.fa \
-pathTo/ppipe_input/panTro3/pep/Pan_troglodytes.Pan_tro_3.0.pep.all.fa \
-pathTo/ppipe_input/panTro3/mysql/chr%s_exLocs \
+pathTo/ppipe_output/human \
+pathTo/ppipe_input/human/dna/dna_rm.fa \
+pathTo/ppipe_input/human/dna/Homo_sapiens.GRCh38.dna.chromosome.%s.fa \
+pathTo/ppipe_input/human/pep/Homo_sapiens.GRCh38.pep.all.fa \
+pathTo/ppipe_input/human/mysql/chr%s_exLocs \
 0
 ```
 
@@ -170,14 +169,14 @@ Wait for completion; .out files will appear in blast/output/.
 ## Step 7. Process BLAST Output
 
 ```bash
-cd "$OUTPUT_DIR/blast/processed"
+cd "pathTo/ppipe_output/human/blast/processed"
 ```
 
 Create job list to process BLAST results:
 
 ```bash
-echo "cd $(pwd); pseudopipe-processBlastOutputs \
-    "$INPUT_DIR/pep/Homo_sapiens.GRCh38.pep.all.fa" \
+echo "cd $(pwd); pathTo/PseudoPipe/core/processBlastOutput.py \
+    "pathTo/ppipe_input/human/pep/Homo_sapiens.GRCh38.pep.all.fa" \
     'split\d{4}.Out\Z' \
     ../output; touch processed.stamp" > jobs
 ```
@@ -188,14 +187,14 @@ There should be files in the processed directory.
 
 
 ## Step 8. Run PseudoPipe on Minus Strand
-Create and source the environment file setenvPipelineVars.sh:
+
+Set setenvPipelineVars.sh
 
 ```bash
-cd "$OUTPUT_DIR/pgenes/minus"
+nano "pathTo/PseudoPipe/bin/setenvPipelineVars.sh"
 ```
 
 ```bash
-cat > setenvPipelineVars.sh << EOF
 #!/bin/bash
 export dataDir="$OUTPUT_DIR"
 export BlastoutSortedTemplate="$OUTPUT_DIR/blast/processed/%s_M_blastHits.sorted"
@@ -204,12 +203,13 @@ export ExonMaskTemplate="$INPUT_DIR/mysql/chr%s_exLocs"
 export ExonMaskFields='2 3'
 export FastaProgram="/gpfs/gibbs/pi/gerstein/yz2478/conda_new/PseudoPipe/dependencies/fasta-35.1.5/tfasty35"
 export ProteinQueryFile="$INPUT_DIR/pep/Homo_sapiens.GRCh38.pep.all.fa"
-EOF
-
-source setenvPipelineVars.sh
 ```
 
 Create jobs:
+
+```bash
+cd "pathTo/ppipe_output/human/pgenes/minus"
+```
 
 ```bash
 ms=$(cd ../../blast/processed; for f in *_M_*sorted; do echo ${f/_M_blastHits.sorted/}; done)
@@ -226,14 +226,14 @@ You should see pgenes, pexons, polya directories on success. (Check log if error
 ---
 
 ## Step 9. Run PseudoPipe on Plus Strand
-Create and source the environment file setenvPipelineVars.sh:
+
+Set setenvPipelineVars.sh again for the plus strand
 
 ```bash
-cd "$OUTPUT_DIR/pgenes/plus"
+nano "pathTo/PseudoPipe/bin/setenvPipelineVars.sh"
 ```
 
 ```bash
-cat > setenvPipelineVars.sh << EOF
 #!/bin/bash
 export dataDir="$OUTPUT_DIR"
 export BlastoutSortedTemplate="$OUTPUT_DIR/blast/processed/%s_P_blastHits.sorted"
@@ -242,12 +242,14 @@ export ExonMaskTemplate="$INPUT_DIR/mysql/chr%s_exLocs"
 export ExonMaskFields='2 3'
 export FastaProgram="/gpfs/gibbs/pi/gerstein/yz2478/conda_new/PseudoPipe/dependencies/fasta-35.1.5/tfasty35"
 export ProteinQueryFile="$INPUT_DIR/pep/Homo_sapiens.GRCh38.pep.all.fa"
-EOF
 
-source setenvPipelineVars.sh
 ```
 
 Create jobs:
+
+```bash
+cd "pathTo/ppipe_output/human/pgenes/plus"
+```
 
 ```bash
 ms=$(cd ../../blast/processed; for f in *_P_*sorted; do echo ${f/_P_blastHits.sorted/}; done)
@@ -257,7 +259,7 @@ for c in $ms; do
 done > jobs
 ```
 
-Submit jobs.
+Submit jobs. You should see pgenes, pexons, polya directories on success. (Check log if errors occur) 
 
 ---
 
@@ -265,18 +267,35 @@ Submit jobs.
 Generate pseudogene annotation file:
 
 ```bash
-pseudopipe-genPgeneResult $OUTPUT_DIR Homo_sapiens.Homo_sapiens_3.0.pgene.txt
-Generate pseudogene alignment file:
+pathTo/PseudoPipe/ext/genPgeneResult.sh \
+pathTo/ppipe_output/human \
+Homo_sapiens_3.0.pgene.txt
 ```
 
+Generate pseudogene annotation GTF file:
+
 ```bash
-pseudopipe-genFullAln $OUTPUT_DIR Homo_sapiens.Homo_sapiens_3.0.pgene.align.gz
+#TODO 
+
+pathTo/PseudoPipe/ext/\
+pathTo/ppipe_output/human \
+Homo_sapiens_3.0.pgene.txt
+```
+
+Generate pseudogene alignment file:
+
+```bash
+pathTo/PseudoPipe/ext/genFullAln.sh \
+pathTo/ppipe_output/human \
+Homo_sapiens_3.0.pgene.align.gz
 ```
 
 Generate exon annotation file:
 
 ```bash
-pseudopipe-genPgeneResultExon $OUTPUT_DIR Homo_sapiens.Homo_sapiens_3.0.pexon.txt
+pathTo/PseudoPipe/ext/genPgeneResultExon.sh \
+pathTo/ppipe_output/panTro3 \
+Homo_sapiens.Homo_sapiens_3.0.pexon.txt
 ```
 ---
 

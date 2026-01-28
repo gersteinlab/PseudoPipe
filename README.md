@@ -5,6 +5,7 @@ When you predict pseudogenes using PseudoPipe first time, we suggest you to run 
 Here shows an example of using PseudoPipe to predict pseudogenes in humans.
 
 To cite Pseudopipe, please refer to the following publication:
+DOI 10.1093/bioinformatics/btl116  
 
 > **Citation**  
 > Zhang Z, Carriero N, Zheng D, Karro J, Harrison PM, Gerstein M. *PseudoPipe: an automated pseudogene identification pipeline*. Bioinformatics. 2006 Jun 15;22(12):1437-9.
@@ -58,26 +59,24 @@ mkdir dna pep mysql
 
 Download DNA files into the dna directory (do not decompress .gz):
 
-```bash
-wget https://ftp.ensembl.org/pub/release-115/fasta/homo_sapiens/dna/Homo_sapiens.GRCh38.dna.chromosome.*.fa.gz -P dna/
-```
+* https://ftp.ensembl.org/pub/release-115/fasta/homo_sapiens/dna/Homo_sapiens.GRCh38.dna.chromosome.*.fa.gz 
 
 Download peptide file into the pep directory:
 
-```bash
-wget https://ftp.ensembl.org/pub/release-115/fasta/homo_sapiens/pep/	Homo_sapiens.GRCh38.pep.all.fa.gz -P pep/
-```
+
+* https://ftp.ensembl.org/pub/release-115/fasta/homo_sapiens/pep/Homo_sapiens.GRCh38.pep.all.fa.gz 
+
 
 Download MySQL annotation files into the mysql directory: 
 
-```bash
-https://ftp.ensembl.org/pub/release-115/mysql/homo_sapiens_core_115_38/exon_transcript.txt.gz 
-https://ftp.ensembl.org/pub/release-115/mysql/homo_sapiens_core_115_38/exon.txt.gz
-https://ftp.ensembl.org/pub/release-115/mysql/homo_sapiens_core_115_38/homo_sapiens_core_115_38.sql.gz
-https://ftp.ensembl.org/pub/release-115/mysql/homo_sapiens_core_115_38/seq_region.txt.gz
-https://ftp.ensembl.org/pub/release-115/mysql/homo_sapiens_core_115_38/transcript.txt.gz
-https://ftp.ensembl.org/pub/release-115/mysql/homo_sapiens_core_115_38/translation.txt.gz
-```
+
+* https://ftp.ensembl.org/pub/release-115/mysql/homo_sapiens_core_115_38/exon_transcript.txt.gz 
+* https://ftp.ensembl.org/pub/release-115/mysql/homo_sapiens_core_115_38/exon.txt.gz
+* https://ftp.ensembl.org/pub/release-115/mysql/homo_sapiens_core_115_38/homo_sapiens_core_115_38.sql.gz
+* https://ftp.ensembl.org/pub/release-115/mysql/homo_sapiens_core_115_38/seq_region.txt.gz
+* https://ftp.ensembl.org/pub/release-115/mysql/homo_sapiens_core_115_38/transcript.txt.gz
+* https://ftp.ensembl.org/pub/release-115/mysql/homo_sapiens_core_115_38/translation.txt.gz
+
 
 ## Step 3. Process ENSEMBL Files
 Set the env.sh and put in the same dir as processEnsemblFiles.sh (Configure the environment paths if needed)
@@ -93,23 +92,23 @@ if [ ! -z "$PSEUDOPIPE_ENV" ]; then source $PSEUDOPIPE_ENV; return; fi
 
 # Pseudopipe configuration
 export PSEUDOPIPE_HOME=$(cd "$(dirname "${BASH_SOURCE[0]}")/../" && pwd)
-export pseudopipe=$PSEUDOPIPE_HOME/core/runScripts.py
-export genPgeneResult=$PSEUDOPIPE_HOME/ext/genPgeneResult.sh
-export genFullAln=$PSEUDOPIPE_HOME/ext/genFullAln.sh
-export fastaSplitter=$PSEUDOPIPE_HOME/ext/splitFasta.py
-export sqDedicated=$PSEUDOPIPE_HOME/ext/sqDedicated.py
-export sqDummy=$PSEUDOPIPE_HOME/ext/sqDummy.py
-export blastHandler=$PSEUDOPIPE_HOME/core/processBlastOutput.py
-export extractExLoc=$PSEUDOPIPE_HOME/core/extractKPExonLocations-April2025.py # extractKPExonLocations-Jan2016.py
+export pseudopipe=${PSEUDOPIPE_HOME}/core/runScripts.py
+export genPgeneResult=${PSEUDOPIPE_HOME}/ext/genPgeneResult.sh
+export genFullAln=${PSEUDOPIPE_HOME}/ext/genFullAln.sh
+export fastaSplitter=${PSEUDOPIPE_HOME}/ext/splitFasta.py
+export sqDedicated=${PSEUDOPIPE_HOME}/ext/sqDedicated.py
+export sqDummy=${PSEUDOPIPE_HOME}/ext/sqDummy.py
+export blastHandler=${PSEUDOPIPE_HOME}/core/processBlastOutput.py
+export extractExLoc=${PSEUDOPIPE_HOME}/core/extractKPExonLocations-April2025.py 
 
 # Python configuration
 export pythonExec=/usr/bin/python
 
 # Alignment tools configuration
-export PATH=$PSEUDOPIPE_HOME/dependencies/ncbi-blast-2.16.0+/bin:$PATH
-export makeblastdb=$PSEUDOPIPE_HOME/dependencies/ncbi-blast-2.16.0+/bin/makeblastdb
-export blastExec=$PSEUDOPIPE_HOME/dependencies/ncbi-blast-2.16.0+/bin/tblastn
-export fastaExec=$PSEUDOPIPE_HOME/dependencies/fasta-35.1.5/tfasty35
+export PATH=${PSEUDOPIPE_HOME}/dependencies/ncbi-blast-2.16.0+/bin:$PATH
+export makeblastdb=${PSEUDOPIPE_HOME}/dependencies/ncbi-blast-2.16.0+/bin/makeblastdb
+export blastExec=${PSEUDOPIPE_HOME}/dependencies/ncbi-blast-2.16.0+/bin/tblastn
+export fastaExec=${PSEUDOPIPE_HOME}/dependencies/fasta-35.1.5/tfasty35
 
 ```
 
@@ -141,20 +140,18 @@ pathTo/ppipe_input/human/mysql/chr%s_exLocs \
 0
 ```
 
-Check that the following directories are created inside ppipe_output/panTro3:
+Check that the following directories are created inside ppipe_output/human:
 
 - blast
 - dna
 - pep
 - pgenes
 
-Inside blast/, confirm files exist:
+Inside blast/, confirm the following files and directories exist:
 
-- peptide 
-- files named split*
-- jobs
+- "split*" files
+- "jobs" file 
 
-directories: 
 - output/
 - processed/
 - stamps/
@@ -196,38 +193,46 @@ nano "pathTo/PseudoPipe/bin/setenvPipelineVars.sh"
 
 ```bash
 #!/bin/bash
-export dataDir="$OUTPUT_DIR"
-export BlastoutSortedTemplate="$OUTPUT_DIR/blast/processed/%s_M_blastHits.sorted"
-export ChromosomeFastaTemplate="$INPUT_DIR/dna/Homo_sapiens.GRCh38.dna.chromosome.%s.fa"
-export ExonMaskTemplate="$INPUT_DIR/mysql/chr%s_exLocs"
+
+inputDir="pathTo/ppipe_input/human"
+dataDir="pathTo//ppipe_output/human"
+
+export PSEUDOPIPE_HOME=$(cd "$(dirname "${BASH_SOURCE[0]}")/../" && pwd)
+export BlastoutSortedTemplate=${dataDir}/blast/processed/%s_P_blastHits.sorted
+export ChromosomeFastaTemplate=${inputDir}/dna/Homo_sapiens.GRCh38.dna.chromosome.%s.fa # Change this
+export ExonMaskTemplate=${inputDir}/mysql/chr%s_exLocs
 export ExonMaskFields='2 3'
-export FastaProgram="/gpfs/gibbs/pi/gerstein/yz2478/conda_new/PseudoPipe/dependencies/fasta-35.1.5/tfasty35"
-export ProteinQueryFile="$INPUT_DIR/pep/Homo_sapiens.GRCh38.pep.all.fa"
+export FastaProgram=${PSEUDOPIPE_HOME}/dependencies/fasta-35.1.5/tfasty35
+export ProteinQueryFile=${inputDir}/pep/Homo_sapiens.GRCh38.pep.all.fa
 ```
 
-Create jobs:
+Create jobs: <br>
+(Edit the commands for your own paths)
 
 ```bash
 cd "pathTo/ppipe_output/human/pgenes/minus"
 ```
 
 ```bash
-ms=$(cd ../../blast/processed; for f in *_M_*sorted; do echo ${f/_M_blastHits.sorted/}; done)
+ms=$(cd ../../blast/processed ; for f in *_M_*sorted; do echo ${f/_M_blastHits.sorted/}; done)
 
-for c in $ms; do
-  echo "cd $(pwd); source ./setenvPipelineVars.sh; touch stamp/$c.Start; pseudopipe-runScripts $c > log/$c.log 2>&1; touch stamp/$c.Stop"
+for c in $ms; do echo " cd $(pwd); source  pathTo/PseudoPipe/bin/setenvPipelineVars.sh; touch stamp/$c.Start ;  pathTo/PseudoPipe/core/runScripts.py $c > log/$c.log 2>&1; touch stamp/$c.Stop "; done > jobs 
 done > jobs
 ```
 
 Submit jobs.
 
-You should see pgenes, pexons, polya directories on success. (Check log if errors occur) 
+You should see the following directories on success. (Check log if errors occur) 
+* pgenes
+* pexons
+* polya
+* step_3
+* gff 
 
----
 
 ## Step 9. Run PseudoPipe on Plus Strand
 
-Set setenvPipelineVars.sh again for the plus strand
+Set setenvPipelineVars.sh again for the plus strand, change the path to "BlastoutSortedTemplate" from "%s_M_blastHits.sorted" to "%s_P_blastHits.sorted"
 
 ```bash
 nano "pathTo/PseudoPipe/bin/setenvPipelineVars.sh"
@@ -235,18 +240,21 @@ nano "pathTo/PseudoPipe/bin/setenvPipelineVars.sh"
 
 ```bash
 #!/bin/bash
-export dataDir="$OUTPUT_DIR"
-export BlastoutSortedTemplate="$OUTPUT_DIR/blast/processed/%s_P_blastHits.sorted"
-export ChromosomeFastaTemplate="$INPUT_DIR/dna/Homo_sapiens.GRCh38.dna.chromosome.%s.fa"
-export ExonMaskTemplate="$INPUT_DIR/mysql/chr%s_exLocs"
-export ExonMaskFields='2 3'
-export FastaProgram="/gpfs/gibbs/pi/gerstein/yz2478/conda_new/PseudoPipe/dependencies/fasta-35.1.5/tfasty35"
-export ProteinQueryFile="$INPUT_DIR/pep/Homo_sapiens.GRCh38.pep.all.fa"
 
+inputDir="pathTo/ppipe_input/human"
+dataDir="pathTo//ppipe_output/human"
+
+export PSEUDOPIPE_HOME=$(cd "$(dirname "${BASH_SOURCE[0]}")/../" && pwd)
+export BlastoutSortedTemplate=${dataDir}/blast/processed/%s_P_blastHits.sorted # Change this 
+export ChromosomeFastaTemplate=${inputDir}/dna/Homo_sapiens.GRCh38.dna.chromosome.%s.fa
+export ExonMaskTemplate=${inputDir}/mysql/chr%s_exLocs
+export ExonMaskFields='2 3'
+export FastaProgram=${PSEUDOPIPE_HOME}/dependencies/fasta-35.1.5/tfasty35
+export ProteinQueryFile=${inputDir}/pep/Homo_sapiens.GRCh38.pep.all.fa
 ```
 
-Create jobs:
-
+Create jobs: <br>
+(Edit the commands for your own paths)
 ```bash
 cd "pathTo/ppipe_output/human/pgenes/plus"
 ```
@@ -254,14 +262,15 @@ cd "pathTo/ppipe_output/human/pgenes/plus"
 ```bash
 ms=$(cd ../../blast/processed; for f in *_P_*sorted; do echo ${f/_P_blastHits.sorted/}; done)
 
-for c in $ms; do
-  echo "cd $(pwd); source ./setenvPipelineVars.sh; touch stamp/$c.Start; pseudopipe-runScripts $c > log/$c.log 2>&1; touch stamp/$c.Stop"
-done > jobs
+for c in $ms; do echo " cd $(pwd); source  pathTo/PseudoPipe/bin/setenvPipelineVars.sh; touch stamp/$c.Start ;  pathTo/PseudoPipe/core/runScripts.py $c > log/$c.log 2>&1; touch stamp/$c.Stop "; done > jobs 
 ```
 
-Submit jobs. You should see pgenes, pexons, polya directories on success. (Check log if errors occur) 
-
----
+You should see the following directories on success. (Check log if errors occur) 
+* pgenes
+* pexons
+* polya
+* step_3
+* gff 
 
 ## Step 10. Generate Final Results
 Generate pseudogene annotation file:
@@ -294,17 +303,8 @@ Generate exon annotation file:
 
 ```bash
 pathTo/PseudoPipe/ext/genPgeneResultExon.sh \
-pathTo/ppipe_output/panTro3 \
+pathTo/ppipe_output/human \
 Homo_sapiens.Homo_sapiens_3.0.pexon.txt
 ```
 ---
 
-Notes
-TFASTY from the FASTA suite is not included in the Conda package due to licensing.
-Install manually from FASTA download page and update setenvPipelineVars.sh accordingly.
-
-All pseudopipe-* CLI commands become available after activating the Conda environment.
-
-Replace path/to/ placeholders with actual paths on your system.
-
-Job submission depends on your HPC scheduler (e.g., qsub, sbatch, bsub).

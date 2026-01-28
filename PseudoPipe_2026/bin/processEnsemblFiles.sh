@@ -1,4 +1,89 @@
-#!/bin/sh
+#!/bin/bash
+#
+# processEnsemblFiles.sh
+#
+# Description
+# -----------
+# Preprocesses Ensembl genome, peptide, and MySQL annotation files
+# for downstream sequence alignment and exon-based analyses.
+#
+# This script:
+#   - Decompresses repeat-masked and chromosome-level DNA FASTA files
+#   - Concatenates repeat-masked DNA into a single FASTA
+#   - Builds a BLAST nucleotide database from repeat-masked DNA
+#   - Decompresses peptide FASTA files
+#   - Decompresses Ensembl MySQL annotation tables
+#   - Extracts exon locations from peptide sequences
+#   - Generates a job configuration file for downstream pipeline steps
+#
+# Inputs
+# ------
+# Argument 1:
+#   target_dir
+#     Directory containing Ensembl subdirectories:
+#       - dna/
+#       - pep/
+#       - mysql/
+#
+# Required files (relative to target_dir):
+#   dna/*.dna_rm*.fa.gz
+#   dna/*.dna.chr*.fa.gz
+#   pep/*.pep.all.fa.gz
+#   mysql/*.gz
+#
+# Outputs
+# -------
+# Generated files include:
+#
+#   dna/
+#     - dna_rm.fa                (concatenated repeat-masked genome)
+#     - dna_rm.*                 (BLAST database files)
+#
+#   pep/
+#     - *.pep.all.fa             (uncompressed peptide FASTA)
+#
+#   mysql/
+#     - *.txt                    (uncompressed annotation tables)
+#     - translation_stable_id.txt
+#     - chr*_exLocs               (exon location files)
+#
+#   <target_dir>.conf
+#     Job configuration file defining paths for downstream analysis
+#
+# Environment
+# -----------
+# Requires env.sh (sourced at runtime) to define:
+#   - extractExLoc   : executable for extracting exon locations
+#   - PATH entries for BLAST+ tools (makeblastdb)
+#
+# Requirements
+# ------------
+# - POSIX-compliant shell
+# - gunzip
+# - makeblastdb (BLAST+ v2.10 or higher)
+# - coreutils (cut, sed, ls, mktemp)
+#
+# Usage
+# -----
+#   cd <target_dir>
+#   /path/to/PseudoPipe/bin/processEnsemblFiles.sh .
+#
+# Example
+# -------
+#   cd /data/ppipe_input/human
+#   ~/PseudoPipe/bin/processEnsemblFiles.sh ./
+#
+# Notes
+# -----
+# - Existing files are not re-decompressed.
+# - The script is idempotent where possible.
+# - Repeat-masked DNA is required for BLAST database construction.
+#
+# Date
+# ----
+# 2026-01
+#
+
 if [ $# -lt 1 ]
 then
         echo $0 [target dir]

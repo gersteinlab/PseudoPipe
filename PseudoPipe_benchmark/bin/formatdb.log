@@ -1,0 +1,9 @@
+
+========================[ Jan 17, 2025 12:07 PM ]========================
+Version 2.2.13 [Nov-27-2005]
+Started database file "dna_rm.fa"
+NOTE: CoreLib [002.003] FileOpen(".formatdbrc","r") failed
+NOTE: CoreLib [002.003] FileOpen("/home/yz2478/.formatdbrc","r") failed
+NOTE: [000.000] No number of link bits used found in config  file. Ignoring
+NOTE: [000.000] No number of membership bits used found in config file. Ignoring
+FDBFinish: Empty nucleotide database...

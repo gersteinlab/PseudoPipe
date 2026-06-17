@@ -24,6 +24,15 @@ For more information visit http://www.pseudogene.org/pseudopipe/ and https://www
 - BLAST+ ≥ 2.16.0 (Download at [NCBI BLAST download page](https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/))
 - FASTA 35.1.5 (Download at [FASTA download page](https://fasta.bioch.virginia.edu/wrpearson/fasta/fasta33-35/))
 - PseudoPipe 
+```bash
+git clone https://github.com/gersteinlab/PseudoPipe
+
+cd PseudoPipe
+```
+
+```bash
+cd PseudoPipe_v2
+```
 
 
 

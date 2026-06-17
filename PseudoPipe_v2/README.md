@@ -236,7 +236,8 @@ You should see the following directories on success:
 
 ### Step 10. Generate Final Results
 
-Read more about output files at: 
+Read more about output files at: https://github.com/gersteinlab/PseudoPipe/blob/main/PseudoPipe_v2/GTF.md 
+
 
 **Generate pseudogene annotation file:**
 
@@ -281,7 +282,6 @@ Download the GENCODE GTF annotation file at https://ftp.ebi.ac.uk/pub/databases/
 
 For this example the Human release 49 was used https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_49/gencode.v49.annotation.gtf.gz
  
-To see more information on GTF generation: https://github.com/gersteinlab/PseudoPipe/blob/main/PseudoPipe_v2/GTF.md 
 
 ```bash
 # Usage: $genPseudoGtf [output_dir] [outfile_name]

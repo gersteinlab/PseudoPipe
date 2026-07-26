@@ -1,0 +1,51 @@
+package:
+  name: pseudopipe
+  version: "2026"
+
+source:
+  path: ..
+
+build:
+  number: 4
+  # FIXED: Correct syntax and add missing channels
+  channel_targets:
+    - conda-forge main
+    - bioconda main
+
+# ADD THIS: Specify where to find packages
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+
+requirements:
+  host:
+    - python >=3.9
+    - pip
+  build:
+    - python >=3.9
+    - bash
+    - perl
+    - blast =2.16.0
+  run:
+    - python >=3.9
+    - bash           
+    - perl
+    - blast =2.16.0
+    - zlib
+
+about:
+  home: https://github.com/yuxi229/PseudoPipe
+  license: MIT
+  license_family: MIT
+  summary: An automated pseudogene identification pipeline.
+  description: |
+    PseudoPipe is a computational pipeline that automates the annotation of pseudogenes from genomic and proteomic data.
+
+extra:
+  # FIXED: channel-priority should be under build, not here
+  recipe-maintainers:
+    - yuxi229
+  notes: |
+    This tool requires TFASTY from the FASTA suite, which is not included by default.
+    Please install manually from: https://fasta.bioch.virginia.edu/fasta_www2/fasta_list2.shtml

@@ -178,7 +178,8 @@ def scanAnnotation(annFile, fmt):
                     tr2gene[tr] = gid
             if ftype == 'exon':
                 exonsByTr.setdefault(tr, []).append(
-                    (fields[0], int(fields[3]), int(fields[4]), fields[6]))
+                    (fields[0], int(fields[3]), int(fields[4]), fields[6],
+                     stripVersion(attrs.get('exon_id', ''))))
                 biotype = (attrs.get('transcript_biotype')
                            or attrs.get('gene_biotype')
                            or attrs.get('biotype') or '')
@@ -242,12 +243,17 @@ def main():
         print('Genes with >=1 matched transcript: %d' % len(matchedGenes))
         print('Transcripts contributing exon masks (gene-level): %d' % len(keep))
 
-    # Collate unique exon locations per chromosome (shared exons appear once,
-    # as they did in the exon.txt table).
+    # One row per exon, like the legacy exon.txt table: an Ensembl exon shared
+    # by several transcripts is written once (keyed by its exon_id), but
+    # distinct exons that happen to share coordinates each keep their own row,
+    # because the legacy locateMatch filter's decisions depend on them (it
+    # reasons about exon *indices*). Without an exon_id (e.g. CAT/Liftoff),
+    # fall back to one row per distinct coordinate.
     byChrom = {}
     for tr in keep:
-        for chrom, start, end, strand in exonsByTr.get(tr, []):
-            byChrom.setdefault(chrom, set()).add((start, end, strand))
+        for chrom, start, end, strand, eid in exonsByTr.get(tr, []):
+            key = eid if eid else (start, end, strand)
+            byChrom.setdefault(chrom, {})[key] = (start, end, strand)
 
     for chrom, locs in byChrom.items():
         # Don't double up "chr" if the annotation's own sequence names
@@ -257,7 +263,7 @@ def main():
         prefix = '' if chrom.startswith('chr') else 'chr'
         outPath = os.path.join(outDir, '%s%s_exLocs' % (prefix, chrom))
         with open(outPath, 'w') as out:
-            for n, (start, end, strand) in enumerate(sorted(locs), 1):
+            for n, (start, end, strand) in enumerate(sorted(locs.values()), 1):
                 st = '1' if strand == '+' else '-1' if strand == '-' else '0'
                 out.write('%d\t%s\t%d\t%d\t%s\n' % (n, chrom, start, end, st))
     print('Wrote %d chr*_exLocs files to %s'

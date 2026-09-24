@@ -15,15 +15,7 @@
 import os, sys
 
 
-# NOTE: openOrFail is assumed to be an existing function available in the environment.
-# from openOrFail import * # Placeholder for openOrFail to make the code runnable without the external dependency
-def openOrFail(filepath, mode):
-    """Placeholder for the dependency openOrFail."""
-    try:
-        return open(filepath, mode)
-    except IOError:
-        print(f"Error: Could not open file {filepath}")
-        sys.exit(1)
+from openOrFail import openOrFail
 
 
 # labels for a row of data -- we add last two values here.
@@ -132,8 +124,6 @@ for chr in chrNames:
 
     inFile.close()
 
-    if not gffHash: continue
-
     try:    os.makedirs('./gff/merged-same-query/')
     except: pass
 
@@ -149,19 +139,11 @@ for chr in chrNames:
 
     print('... start working on matches of individual query...')
 
-    # Reverting to sorted iteration for deterministic overall file ordering,
-    # though the final os.system sort handles the file structure.
-    for query in sorted(gffHash.keys()):
+    for query in gffHash.keys():
         # sort this query's matches by chrom_start.
         matches = gffHash[query]
         
-        # --- FIX APPLIED HERE ---
-        # Using multiple keys (tuple) to guarantee deterministic tie-breaking.
-        # This prevents Python 3's stable sort from retaining an undesired input order
-        # when multiple matches share the same ChromStart.
-       
-        matches.sort(key=lambda x: (x[ChromStart], x[ChromEnd], x[QueryStart]))
-        #matches.sort(key=lambda x: x[ChromStart])
+        matches.sort(key=lambda x: x[ChromStart])
 
         currExon = matches.pop(0)
         (cQStart, cQEnd) = (currExon[QueryStart], currExon[QueryEnd])
@@ -238,12 +220,7 @@ for chr in chrNames:
         # don't forget the last exon --- do we need to verify that it is valid?
         currExon[MatchIdBug] = 0
         geneList[-1].append(currExon)
-        
-        # --- FINAL GENELIST STABILIZATION FIX ---
-        # Sort the list of pseudo-genes by the ChromStart of their first exon
-        # to ensure deterministic ID assignment (g+1).
-        geneList.sort(key=lambda g: (g[0][ChromStart], g[0][Query]))
-        # ----------------------------------------
+
 
         # generate output for each of the resulting exons.
         for g in range(len(geneList)):
@@ -301,6 +278,7 @@ for chr in chrNames:
 
     for f in [outFile, outFile2]:
         f.close()
-        # The os.system call remains the same, performing a final sort on the output files.
-        os.system('sort -g -k 4 %s > %s.sorted.by.start' % (f.name, f.name))
+        cmd = 'sort -g -k 4 %s > %s.sorted.by.start' % (f.name, f.name)
+        if os.system(cmd) != 0:
+            sys.exit('sort command failed: ' + cmd)
 

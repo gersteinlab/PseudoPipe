@@ -110,47 +110,51 @@ for chr in chrNames:
     hashGff =  {}
     oldGffFile.__next__()
 
-    f = oldGffFile.__next__()[:-1].split('\t')
-    (f[ChromStart], f[ChromEnd]) = (int(f[ChromStart]), int(f[ChromEnd]))
-    f[F2] = f[F3] = 'clean2'
-    hashGff[f[Match]] = f
-    lastChromEnd = int(f[ChromEnd])
-    
-    #================================
-    #   read rest of the lines  
-    #================================= [zz]
-    for l in oldGffFile:
-        f = l[:-1].split('\t')
+    firstLine = next(oldGffFile, '')
+    if firstLine:  # empty chromosome: header-only output
+        f = firstLine[:-1].split('\t')
         (f[ChromStart], f[ChromEnd]) = (int(f[ChromStart]), int(f[ChromEnd]))
+        f[F2] = f[F3] = 'clean2'
+        hashGff[f[Match]] = f
+        lastChromEnd = int(f[ChromEnd])
+    
+        #================================
+        #   read rest of the lines  
+        #================================= [zz]
+        for l in oldGffFile:
+            f = l[:-1].split('\t')
+            (f[ChromStart], f[ChromEnd]) = (int(f[ChromStart]), int(f[ChromEnd]))
 
-        # cutoff in eval ? [zz]
-        if float(f[Expect]) >= 1e-6: continue
+            # cutoff in eval ? [zz]
+            if float(f[Expect]) >= 1e-6: continue
 
-        #=================================================================
-        # separate cluster of overlapped matches and process them later
-        #================================================================= [zz]
-        if f[ChromStart] <= lastChromEnd:
-            f[F2] = f[F3] = 'clean2'
-            hashGff[f[Match]] = f
-            if lastChromEnd < f[ChromEnd]: lastChromEnd = f[ChromEnd]
-        else:
-            # remove overlap, [zz]
-            removeByExpect(hashGff, newGffFile)
+            #=================================================================
+            # separate cluster of overlapped matches and process them later
+            #================================================================= [zz]
+            if f[ChromStart] <= lastChromEnd:
+                f[F2] = f[F3] = 'clean2'
+                hashGff[f[Match]] = f
+                if lastChromEnd < f[ChromEnd]: lastChromEnd = f[ChromEnd]
+            else:
+                # remove overlap, [zz]
+                removeByExpect(hashGff, newGffFile)
 
-            # delete the content of the old hash tables
-            # put in new data into the hash tables [zz]
+                # delete the content of the old hash tables
+                # put in new data into the hash tables [zz]
 
-            # intentionally don't set F2, F3 to clean2?
-            hashGff = {f[Match]: f}
-            lastChromEnd = int(f[ChromEnd])
+                # intentionally don't set F2, F3 to clean2?
+                hashGff = {f[Match]: f}
+                lastChromEnd = int(f[ChromEnd])
 
-    removeByExpect(hashGff, newGffFile)
+        removeByExpect(hashGff, newGffFile)
 
     oldGffFile.close()
     newGffFile.close()
 
     #  sort the new gff by chrom_start [zz]
-    os.system(f'sort -g -k 4 {newGffFile.name} > {newGffFile.name.replace(".tmp", "")}')
+    cmd = f'sort -g -k 4 {newGffFile.name} > {newGffFile.name.replace(".tmp", "")}'
+    if os.system(cmd) != 0:
+        sys.exit('sort command failed: ' + cmd)
 
 matchTagRE = re.compile(r'^>(\S+)\s+')
 

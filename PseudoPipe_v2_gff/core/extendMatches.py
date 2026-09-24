@@ -65,9 +65,6 @@ for chr in chrNames:
 
     inFile.close()
 
-    # skip if no entry was read [zz]
-    if not gffHash: continue
-
     # to avoid reading the entire chromosome file, we map it into
     # memory, and then seek to various locations of interest.
     fileName = ChromosomeFastaTemplate % chr

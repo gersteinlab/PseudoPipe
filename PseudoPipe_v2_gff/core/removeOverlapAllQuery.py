@@ -140,39 +140,43 @@ for chr in chrNames:
     # copy header line
     outFile.write(inFile.readline())
 
-    # use data from first line to establish initial values.
-    f = inFile.readline()[:-1].split('\t')
-    cluster = [f]
-    (f[ChromStart], f[ChromEnd]) = (int(f[ChromStart]), int(f[ChromEnd]))
-    lastChromEnd = f[ChromEnd]
-    
     # used to track ids of genes that are kept.
     geneIdHash = {}
 
-    for line in inFile:
-        f = line[:-1].split('\t')
-
-        # bug in original -- this cutoff does not apply to first line???
-        if 1e-4 <= float(f[Expect]): continue
-
+    # use data from first line to establish initial values.
+    firstLine = inFile.readline()
+    if firstLine:  # empty chromosome: write header-only outputs
+        f = firstLine[:-1].split('\t')
+        cluster = [f]
         (f[ChromStart], f[ChromEnd]) = (int(f[ChromStart]), int(f[ChromEnd]))
+        lastChromEnd = f[ChromEnd]
 
-        if f[ChromStart] <= lastChromEnd:
-            # overlap. add gene to current cluster
-            cluster.append(f)
-            if f[ChromEnd] > lastChromEnd: lastChromEnd = f[ChromEnd]
-        else:
-            # no overlap. process current cluster and then use this gene to start a new one.
-            removeCollapsedByExpect(cluster, outFile, geneIdHash)
-            cluster = [f]
-            lastChromEnd = f[ChromEnd]
+        for line in inFile:
+            f = line[:-1].split('\t')
 
-    removeCollapsedByExpect(cluster, outFile, geneIdHash)
+            # bug in original -- this cutoff does not apply to first line???
+            if 1e-4 <= float(f[Expect]): continue
+
+            (f[ChromStart], f[ChromEnd]) = (int(f[ChromStart]), int(f[ChromEnd]))
+
+            if f[ChromStart] <= lastChromEnd:
+                # overlap. add gene to current cluster
+                cluster.append(f)
+                if f[ChromEnd] > lastChromEnd: lastChromEnd = f[ChromEnd]
+            else:
+                # no overlap. process current cluster and then use this gene to start a new one.
+                removeCollapsedByExpect(cluster, outFile, geneIdHash)
+                cluster = [f]
+                lastChromEnd = f[ChromEnd]
+
+        removeCollapsedByExpect(cluster, outFile, geneIdHash)
 
     inFile.close()
     outFile.close()
 
-    os.system('sort -g -k 4 %s > %s.sorted.by.start' % (outFile.name, outFile.name))
+    cmd = 'sort -g -k 4 %s > %s.sorted.by.start' % (outFile.name, outFile.name)
+    if os.system(cmd) != 0:
+        sys.exit('sort command failed: ' + cmd)
 
     # copy header line from the input exon file
     inFileExons = openOrFail('./gff/merged-same-query/%s.same.query.merged.gff' % chr, 'r')
@@ -190,4 +194,6 @@ for chr in chrNames:
     inFileExons.close()
     outFile.close()
 
-    os.system('sort -g -k 4 %s > %s.sorted.by.start' % (outFile.name, outFile.name))
+    cmd = 'sort -g -k 4 %s > %s.sorted.by.start' % (outFile.name, outFile.name)
+    if os.system(cmd) != 0:
+        sys.exit('sort command failed: ' + cmd)

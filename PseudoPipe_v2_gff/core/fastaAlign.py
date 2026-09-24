@@ -89,12 +89,7 @@ for chr in chrNames:
     
     # set up fasta log files
     fastaLog = 'fastaOut/%s.fasta.align.log' % chr
-    fastaVisualLog = 'fastaOut/%s.fasta.visual.log' % chr
-    try: # to delete old log files
-        os.unlink(fastaLog)
-        os.unlink(fastaVisualLog)
-    except:
-        pass
+    open(fastaLog, 'w').close()  # start a fresh log; it must exist even if no alignments run
 
     # create a dictionary of chromosome DNA match sequences
     blastMatchFile = openOrFail('./gff/extended/%s.extended.fa' % chr, 'r')

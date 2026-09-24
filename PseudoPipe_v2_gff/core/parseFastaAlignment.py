@@ -43,13 +43,11 @@ for chr in chrNames:
             match, mVals, qLab, qVals, qSeq, tLab, tVals, tSeq = matches[0]
             tStart, tStop = int(tVals['al_start']), int(tVals['al_stop'])
 
-            #strand = '-+'['[f]' == summaryData[0][-5]]
-            if len(summaryData[0]) > 5:
-                strand = '-+'['[f]' == summaryData[0][-5]]
-            else:
-                print(f"Skipping malformed alignment for {matchId}")
-                continue
-                
+            # the summary line begins with ~45 quoted characters from the input
+            # file's def line (which may include spaces); tfasty then adds four
+            # fields: strand, opt, bits, e(1). Count from the end to get strand.
+            strand = '-+'['[f]' == summaryData[0][-5]]
+
             matchId = fx2seqId[matchId]
             gff = gffHash[matchId]
             original_chrom_start = gff[labelIndex['ChromStart']]
@@ -93,35 +91,36 @@ for chr in chrNames:
         gffKeys = sorted(gffKeys, key=cmp_to_key(cmp_chrom_end))
         gffKeys = sorted(gffKeys, key=cmp_to_key(cmp_chrom_start))
 
-        prevGffKey = gffKeys.pop(0)
         sortedMatches = []
+        if gffKeys:  # empty chromosome: no alignments
+            prevGffKey = gffKeys.pop(0)
 
-        for k in gffKeys:
-            gff = gffHash[k]
-            prevGff = gffHash[prevGffKey]
+            for k in gffKeys:
+                gff = gffHash[k]
+                prevGff = gffHash[prevGffKey]
 
-            if (gff[labelIndex['Strand']] != prevGff[labelIndex['Strand']] or
-                gff[labelIndex['Query']] != prevGff[labelIndex['Query']] or
-                gff[labelIndex['ChromStart']] > prevGff[labelIndex['ChromEnd']]):
-                sortedMatches.append(prevGffKey)
-                prevGffKey = k
-            elif (gff[labelIndex['Query']] == prevGff[labelIndex['Query']] and
-                  gff[labelIndex['ChromStart']] == prevGff[labelIndex['ChromStart']] and
-                  gff[labelIndex['ChromEnd']] > prevGff[labelIndex['ChromEnd']]):
-                print(f'... {k} contains {prevGffKey}, ignored ...')
-            elif (gff[labelIndex['Query']] == prevGff[labelIndex['Query']] and
-                  gff[labelIndex['ChromStart']] >= prevGff[labelIndex['ChromStart']] and
-                  gff[labelIndex['ChromEnd']] <= prevGff[labelIndex['ChromEnd']]):
-                print(f'... {prevGffKey} contains {k}, ignored ...')
-            elif (gff[labelIndex['Query']] == prevGff[labelIndex['Query']] and
-                  gff[labelIndex['ChromStart']] <= prevGff[labelIndex['ChromEnd']]):
-                print(f'...{k} overlaps with {prevGffKey}, do nothing...')
-                sortedMatches.append(prevGffKey)
-                prevGffKey = k
-            else:
-                raise AssertionError('logic problem in remove redundant matches')
+                if (gff[labelIndex['Strand']] != prevGff[labelIndex['Strand']] or
+                    gff[labelIndex['Query']] != prevGff[labelIndex['Query']] or
+                    gff[labelIndex['ChromStart']] > prevGff[labelIndex['ChromEnd']]):
+                    sortedMatches.append(prevGffKey)
+                    prevGffKey = k
+                elif (gff[labelIndex['Query']] == prevGff[labelIndex['Query']] and
+                      gff[labelIndex['ChromStart']] == prevGff[labelIndex['ChromStart']] and
+                      gff[labelIndex['ChromEnd']] > prevGff[labelIndex['ChromEnd']]):
+                    print(f'... {k} contains {prevGffKey}, ignored ...')
+                elif (gff[labelIndex['Query']] == prevGff[labelIndex['Query']] and
+                      gff[labelIndex['ChromStart']] >= prevGff[labelIndex['ChromStart']] and
+                      gff[labelIndex['ChromEnd']] <= prevGff[labelIndex['ChromEnd']]):
+                    print(f'... {prevGffKey} contains {k}, ignored ...')
+                elif (gff[labelIndex['Query']] == prevGff[labelIndex['Query']] and
+                      gff[labelIndex['ChromStart']] <= prevGff[labelIndex['ChromEnd']]):
+                    print(f'...{k} overlaps with {prevGffKey}, do nothing...')
+                    sortedMatches.append(prevGffKey)
+                    prevGffKey = k
+                else:
+                    raise AssertionError('logic problem in remove redundant matches')
 
-        sortedMatches.append(prevGffKey)
+            sortedMatches.append(prevGffKey)
 
         for k in sortedMatches:
             gff = gffHash[k]

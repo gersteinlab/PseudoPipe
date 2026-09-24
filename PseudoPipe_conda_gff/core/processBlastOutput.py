@@ -86,8 +86,8 @@ def process_blast(query_file, blast_file_pattern, *blast_dirs):
             for line in f:
                 line = line.rstrip('\r\n')  # Handle Windows line endings
                 flds = line.split('\t')
-                if len(flds) < 12:
-                    print(f'Warning: Skipping malformed line: {line}', file=sys.stderr)
+                if len(flds) != 12:
+                    print(f'warning, ignoring corrupt line: {line}', file=sys.stderr)
                     continue
 
                 # throw out weak hits.
@@ -120,15 +120,11 @@ def process_blast(query_file, blast_file_pattern, *blast_dirs):
                         'query_start', 'query_end', 'query_len', 'chr_start', 'chr_end', 'eval', 'score'
                     ]) + '\n')
 
-                # Get query info - with warning but NO skipping
+                # every BLAST query must be in the query FASTA (v1 fails here too).
                 query_id = flds[BlastColumns.Query]
                 if query_id not in queries:
-                    print(f'Warning: Unknown query ID {query_id}', file=sys.stderr)
-                    query_len = '0'  # Default like Python 2 version
-                    query_header = f'>{query_id}'
-                else:
-                    query_len = str(queries[query_id]['length'])
-                    query_header = queries[query_id]['header']
+                    sys.exit(f'Error: BLAST query {query_id} not found in {query_file}')
+                query_len = str(queries[query_id]['length'])
 
                 # Reconstruct output format
                 output_fields = (
@@ -154,7 +150,9 @@ def process_blast(query_file, blast_file_pattern, *blast_dirs):
     # sort by chr start, then eval, then chr end (reversed, so longest
     # otherwise equal hit comes first).
     for file_key in chrFiles:
-        os.system(f'sort -k {cStartX},{cStartX}n -k {EValX},{EValX}g -k {cEndX},{cEndX}nr {file_key}_blastHits -o {file_key}_blastHits.sorted')
+        cmd = f'sort -k {cStartX},{cStartX}n -k {EValX},{EValX}g -k {cEndX},{cEndX}nr {file_key}_blastHits -o {file_key}_blastHits.sorted'
+        if os.system(cmd) != 0:
+            sys.exit('sort command failed: ' + cmd)
 
 if __name__ == '__main__':
     if len(sys.argv) < 4:

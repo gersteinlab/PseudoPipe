@@ -40,7 +40,14 @@ export fastaExec=${PSEUDOPIPE_HOME}/dependencies/fasta-35.1.5/tfasty35
 # Run/data configuration 
 export PP_STRAND=${PP_STRAND:-M} 
 export BlastoutSortedTemplate=${outputDir}/blast/processed/%s_${PP_STRAND}_blastHits.sorted
-export ExonMaskTemplate=${inputDir}/gff/chr%s_exLocs
+# processEnsemblFiles.sh records the right mask template (chr%s_exLocs, or
+# %s_exLocs for chr-named assemblies) in <input dir>/<dir name>.conf.
+jobConf="${inputDir}/$(basename "${inputDir}").conf"
+if [ -f "$jobConf" ] && grep -q '^exons:' "$jobConf"; then
+    export ExonMaskTemplate=$(grep '^exons:' "$jobConf" | cut -d: -f2-)
+else
+    export ExonMaskTemplate=${inputDir}/gff/chr%s_exLocs
+fi
 export ExonMaskFields='2 3'
 export FastaProgram=${PSEUDOPIPE_HOME}/dependencies/fasta-35.1.5/tfasty35
 

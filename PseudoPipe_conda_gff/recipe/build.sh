@@ -49,7 +49,6 @@ gen_smart_wrapper() {
     # Build an intelligent wrapper that injects legacy variables for bash scripts
     if [[ "$interpreter" == "bash" ]]; then
         cat <<EOF > "$PREFIX/bin/$target"
-        
 #!/bin/bash
 # Portable Conda wrapper for legacy script: $target
 export extractExLoc="python $LIB_DIR/core/extractGffExonLocations.py"

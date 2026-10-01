@@ -164,7 +164,17 @@ if [ -z "$annFile" ]; then
     exit 1
 fi
 echo Extracting Exons from $annFile
-$extractExLoc ../pep/*.pep.all.fa "$annFile" .
+# EXTRACT_EXLOC_OPTS passes options to the extractor, e.g.
+#   EXTRACT_EXLOC_OPTS=--gene-level   (CAT/Liftoff-style annotations such as CHM13/T2T)
+$extractExLoc $EXTRACT_EXLOC_OPTS ../pep/*.pep.all.fa "$annFile" .
+# Mask files are named chr<seq>_exLocs, and the pipeline looks them up as
+# <template> % <sequence name>. Sequence names that already start with "chr"
+# (e.g. CHM13/T2T) therefore need the template %s_exLocs instead of chr%s_exLocs.
+firstSeq=$(zcat -f "$annFile" | grep -v '^#' | head -n 1 | cut -f1)
+case "$firstSeq" in
+    chr*) exonTemplate='%s_exLocs' ;;
+    *)    exonTemplate='chr%s_exLocs' ;;
+esac
 cd ..
 
 echo Generating Job Configuration File
@@ -173,5 +183,5 @@ jobConf=$targetDir/`basename $targetDir`.conf
 cfilePrefix=`cd dna; ls *.dna_rm.chromosome.* | head -n 1 | sed 's/\(.*\)\.dna_rm\.chromosome\..*/\1/'`
 echo masked:$targetDir/dna/dna_rm.fa > $jobConf
 echo dna:$targetDir/dna/$cfilePrefix.dna.chromosome.%s.fa >> $jobConf
-echo exons:$targetDir/gff/chr%s_exLocs >> $jobConf
+echo exons:$targetDir/gff/$exonTemplate >> $jobConf
 echo pep:$targetDir/pep/$cfilePrefix.pep.all.fa >> $jobConf

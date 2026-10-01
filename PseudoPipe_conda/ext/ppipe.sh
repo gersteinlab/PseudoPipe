@@ -64,8 +64,8 @@ cd blast
 
 if [ ! -f jobs ]; then
     pepNum=`grep '>' $inputPEP | wc -l`
-    python $fastaSplitter $inputPEP $((($pepNum+359)/360)) 'split%04d'
+    $pythonExec $fastaSplitter $inputPEP $((($pepNum+359)/360)) 'split%04d'
     for f in split*; do
-        echo "cd $(pwd); touch stamps/${f}.Start ; ( $blastExec -task tblastn -outfmt '6 std' -db \"$inputDNA\" -query \"$f\" -out output/${f}.Out -evalue 0.1 -dbsize 3100000000; touch stamps/${f}.Stamp ) > status/${f}.Status 2>&1"
+        echo "cd $(pwd); touch stamps/${f}.Start ; ( $blastExec -task tblastn -outfmt '6 std' -db \"$inputDNA\" -query \"$f\" -out output/${f}.Out -evalue 0.1 -dbsize ${BLAST_DBSIZE:-3100000000}; touch stamps/${f}.Stamp ) > status/${f}.Status 2>&1"
     done > jobs
 fi

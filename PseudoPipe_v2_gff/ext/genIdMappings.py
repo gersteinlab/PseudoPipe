@@ -9,9 +9,7 @@ sys.path.append(script_dir)
 import pathlib
 import argparse
 import csv
-from collections import defaultdict
-
-from pp_utils import calculate_overlap_level, parse_gencode, load_pghum_mapping
+from pp_utils import best_reference_match, parse_gencode
 
 
 def main():
@@ -32,23 +30,9 @@ def main():
 
         for row in reader:
             pghum_id = row['id']
-            chrom = "chr" + row['chr'] if not row['chr'].startswith("chr") else row['chr']
             ps, pe, pstrand = int(row['start']), int(row['end']), row['strand']
-
-            best_ensg = ""
-            best_lvl = 5
-
-            # Find overlaps on same chromosome and strand
-            if chrom in gencode_ref and pstrand in gencode_ref[chrom]:
-                for g in gencode_ref[chrom][pstrand]:
-                    # Quick boundary check
-                    if g['start'] <= pe and g['end'] >= ps:
-                        lvl = calculate_overlap_level(ps, pe, g['start'], g['end'])
-                        if lvl < best_lvl:
-                            best_lvl = lvl
-                            # Only keep ENSG if it's Level 1, 2, or 3
-                            if lvl <= 3:
-                                best_ensg = g['id']
+            # reference gene id only for Known calls (support level 1-3)
+            best_ensg = best_reference_match(row['chr'], pstrand, ps, pe, gencode_ref)[2] or ""
 
             f_out.write(f"{pghum_id}\t{best_ensg}\n")
     

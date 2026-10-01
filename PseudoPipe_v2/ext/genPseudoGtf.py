@@ -12,7 +12,7 @@ import csv
 from collections import defaultdict, Counter
 
 # import functions from pp_utils,py
-from pp_utils import calculate_overlap_metrics, parse_gencode, load_pghum_mapping
+from pp_utils import best_reference_match, parse_gencode, load_pghum_mapping
 
 def load_mapping(tsv_path):
     prot2trans, trans2gene = {}, {}
@@ -33,10 +33,6 @@ def process_all_gff(gff_path):
             row = line.rstrip("\n").split("\t")
             if len(row) >= 29 and "GENE" not in line:
                 yield [row[0], row[4], row[5], row[6], row[7], *row[13:21], row[28]]
-
-def find_overlapping_genes(chrom, strand, ps, pe, gencode_ref):
-    if chrom not in gencode_ref or strand not in gencode_ref[chrom]: return []
-    return [g for g in gencode_ref[chrom][strand] if g['start'] <= pe and g['end'] >= ps]
 
 def main():
     ap = argparse.ArgumentParser()
@@ -73,20 +69,7 @@ def main():
                 if not pghum_id:
                     continue
 
-                best_lvl = 5
-                best_iou = 0.0
-                matched_id = f"{parent_protein}"
-
-                overlapping_genes = find_overlapping_genes(chrom_with_chr, pstrand, ps, pe, gencode_ref)
-                for g in overlapping_genes:
-                    lvl, iou = calculate_overlap_metrics(ps, pe, g['start'], g['end'])
-                    if lvl < best_lvl:
-                        best_lvl = lvl
-                        best_iou = iou
-                        if lvl <= 3:
-                            matched_id = g['id']
-                    elif lvl == best_lvl and iou > best_iou:
-                        best_iou = iou
+                best_lvl, best_iou, matched_id = best_reference_match(raw_chrom, pstrand, ps, pe, gencode_ref)
 
                 level_counts[best_lvl] += 1
 

@@ -45,7 +45,7 @@ def main():
     # ------------------------------------------------------------
     # Extract protein coding exons 
     # ------------------------------------------------------------
-    run_cmd(f"""awk '$3 == "exon" && $9 ~ /gene_type "protein_coding"/ || $9 ~ /gene_biotype "protein_coding"/' {args.gencode_gtf} > {tmp_exons}""")
+    run_cmd(f"""awk -F'\t' '$3 == "exon" && ($9 ~ /gene_type "protein_coding"/ || $9 ~ /gene_biotype "protein_coding"/)' {args.gencode_gtf} > {tmp_exons}""")
     
     # ------------------------------------------------------------
     # Sort

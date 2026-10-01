@@ -1,4 +1,6 @@
 # pp_utils.py
+import gzip
+import re
 import sys
 import csv
 from collections import defaultdict
@@ -26,45 +28,49 @@ def calculate_overlap_metrics(ps, pe, gs, ge):
     else:
         return 5, IoU
 
-def calculate_overlap_level(ps, pe, gs, ge):
-    """Returns level. 1-based inclusive coordinates."""
-    # Length of pseudogene
-    L_p = pe - ps + 1
-    # Length of GENCODE gene
-    L_g = ge - gs + 1
-     # Length of intersection 
-    L_n = max(0, min(pe, ge) - max(ps, gs) + 1)
+def normalize_chrom(name):
+    """Chromosome key for matching calls to reference records: drop a leading
+    "chr" and treat M and MT as the same sequence."""
+    name = name[3:] if name.startswith("chr") else name
+    return "MT" if name == "M" else name
 
-    # Intersection over Union (Jaccard Similarity)
-    IoU = L_n / (L_p + L_g - L_n)
-
-    if IoU >= 0.95:
-        return 1
-    elif IoU >= 0.7:
-        return 2
-    elif IoU >= 0.5:
-        return 3
-    elif IoU >= 0.1:
-        return 4
-    else:
-        return 5
+PSEUDOGENE_TYPE_KEYS = ("transcript_type", "transcript_biotype", "gene_type", "gene_biotype")
 
 def parse_gencode(gtf_path):
+    """Reference pseudogene transcripts from a GTF (plain or gzipped), keyed by
+    normalized chromosome and strand. A transcript counts as a pseudogene when
+    its biotype (transcript_type/_biotype, else gene_type/_biotype) ends in
+    "pseudogene", e.g. processed_pseudogene or polymorphic_pseudogene."""
     genes = defaultdict(lambda: defaultdict(list))
-    print(f"[INFO] Parsing GENCODE: {gtf_path}", file=sys.stderr)
-    with open(gtf_path) as f:
+    print(f"[INFO] Parsing reference annotation: {gtf_path}", file=sys.stderr)
+    opener = gzip.open if str(gtf_path).endswith(".gz") else open
+    with opener(gtf_path, "rt") as f:
         for line in f:
             if line.startswith("#"): continue
-            cols = line.rstrip().split("\t")
-            if len(cols) < 9 or cols[2] != "transcript" or "pseudogene" not in cols[8]:
+            cols = line.rstrip("\n").split("\t")
+            if len(cols) < 9 or cols[2] != "transcript":
                 continue
-            gid = "unknown"
-            for a in cols[8].split(";"):
-                # We extract gene_id from GENCODE to use for matched_id
-                if "gene_id" in a:
-                    gid = a.strip().split()[1].replace('"', '').split('.')[0]
-            genes[cols[0]][cols[6]].append({'id': gid, 'start': int(cols[3]), 'end': int(cols[4])})
+            attrs = dict(re.findall(r'(\w+) "([^"]*)"', cols[8]))
+            biotype = next((attrs[k] for k in PSEUDOGENE_TYPE_KEYS if k in attrs), "")
+            if not biotype.endswith("pseudogene"):
+                continue
+            # drop the version but keep suffixes such as _PAR_Y
+            gid = re.sub(r"\.\d+(?=_|$)", "", attrs.get("gene_id", "unknown"))
+            genes[normalize_chrom(cols[0])][cols[6]].append({'id': gid, 'start': int(cols[3]), 'end': int(cols[4])})
     return genes
+
+def best_reference_match(chrom, strand, ps, pe, reference):
+    """Best-overlapping reference pseudogene on the same strand.
+
+    Returns (level, iou, gene_id). The lowest level wins; ties at the same
+    level go to the higher IoU. gene_id is None unless level <= 3 (Known)."""
+    best_lvl, best_iou, best_id = 5, 0.0, None
+    for g in reference.get(normalize_chrom(chrom), {}).get(strand, []):
+        if g['start'] <= pe and g['end'] >= ps:
+            lvl, iou = calculate_overlap_metrics(ps, pe, g['start'], g['end'])
+            if lvl < best_lvl or (lvl == best_lvl and iou > best_iou):
+                best_lvl, best_iou, best_id = lvl, iou, g['id']
+    return best_lvl, best_iou, (best_id if best_lvl <= 3 else None)
 
 def load_pghum_mapping(pghum_txt_path):
     mapping = {}

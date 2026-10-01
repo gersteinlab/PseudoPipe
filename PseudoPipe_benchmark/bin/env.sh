@@ -18,9 +18,9 @@ export pythonExec=python2
 
 
 # Alignment tools configuration
-export formatDB=/gpfs/gibbs/pi/gerstein/yz2478/newpy_oldblast/PseudoPipe/dependencies/blast-2.2.13/bin/formatdb
-export blastExec=/gpfs/gibbs/pi/gerstein/yz2478/newpy_oldblast/PseudoPipe/dependencies/blast-2.2.13/bin/blastall
-export fastaExec=/gpfs/gibbs/pi/gerstein/yz2478/newpy_oldblast/PseudoPipe/dependencies/fasta-36.3.8i/bin/tfasty36
+export formatDB=$PSEUDOPIPE_HOME/dependencies/blast-2.2.13/bin/formatdb
+export blastExec=$PSEUDOPIPE_HOME/dependencies/blast-2.2.13/bin/blastall
+export fastaExec=$PSEUDOPIPE_HOME/dependencies/fasta-35.1.5/tfasty35
 
 
 

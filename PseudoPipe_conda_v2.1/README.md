@@ -135,6 +135,30 @@ by hand and placed inside the environment you just created:
 
 
 
+## Annotation input: a GTF/GFF3 file, or the Ensembl MySQL tables
+
+PseudoPipe needs the exon locations of real protein-coding genes so that it can
+mask them out. You may supply that annotation either way, and PseudoPipe chooses
+the route from what your input directory holds:
+
+| | `gff/` option | `mysql/` option |
+| --- | --- | --- |
+| What you provide | one `.gtf`, `.gff3` or `.gff` file, plain or gzipped | the six Ensembl MySQL dump tables |
+| Works for | any organism or assembly that has a GTF/GFF3, including non-Ensembl annotations such as CHM13/T2T (CAT/Liftoff) | Ensembl releases that publish MySQL dumps |
+| Files to download | one | six |
+| Command provided | `extractGffExonLocations` | `extractKPExonLocations` |
+| Masks produced | `gff/chr<seq>_exLocs` | `mysql/chr<seq>_exLocs` |
+
+Both routes produce the same kind of exon masks, and given an Ensembl GTF the two
+yield the same pseudogene calls.
+
+Put **only one** of the two directories in your input directory. If both `gff/`
+and `mysql/` hold an annotation, `processEnsemblFiles` stops rather than guess
+which you meant; if neither does, it stops rather than run with no masks.
+
+Steps 2, 3 and 4 below give the commands for each option. Every other step is the
+same either way.
+
 ## Instructions
 
 ### Step 0. Requirements
@@ -180,14 +204,17 @@ downloadEnsemblData
 
 1. Follow prompts to select species name (exact match with ensembl species name is required e.g., homo_sapiens)
 2. Select Ensembl release: the number of required release number or type "current" for the latest release 
+3. Choose the annotation format: `gff` for a single GTF file (the default, press Enter to accept) or `mysql` for the six dump tables
 
-Files will download into the respective species directory.
+Files will download into the respective species directory: the GTF into `gff/`,
+or the dump tables into `mysql/`, plus `dna/` and `pep/` either way.
 
 >#### Fallback: Manual download (for species not listed)
 >
 >```bash
 >cd $inputDir
->mkdir dna pep mysql
+>mkdir dna pep gff      # option A: one GTF/GFF3 file
+>mkdir dna pep mysql    # option B: the six MySQL dump tables
 >```
 >
 >Download DNA files into the dna directory (do not decompress .gz):
@@ -198,7 +225,14 @@ Files will download into the respective species directory.
 >
 >* https://ftp.ensembl.org/pub/release-115/fasta/homo_sapiens/pep/Homo_sapiens.GRCh38.pep.all.fa.gz 
 >
->Download MySQL annotation files into the mysql directory: 
+>**Option A** -- download one GTF into the gff directory (leave it gzipped, or decompress; either works):
+>
+>* https://ftp.ensembl.org/pub/release-115/gtf/homo_sapiens/Homo_sapiens.GRCh38.115.chr.gtf.gz
+>
+>For a non-Ensembl assembly, put its GTF/GFF3 here instead -- the sequence names
+>in the annotation must match those in your DNA FASTA files.
+>
+>**Option B** -- download the MySQL annotation files into the mysql directory: 
 >
 >* https://ftp.ensembl.org/pub/release-115/mysql/homo_sapiens_core_115_38/exon_transcript.txt.gz 
 >* https://ftp.ensembl.org/pub/release-115/mysql/homo_sapiens_core_115_38/exon.txt.gz
@@ -217,11 +251,40 @@ Process files to format genome database for BLAST from your input directory:
 processEnsemblFiles $inputDir
 ```
 
+This detects which annotation you supplied and reports it: `Extracting Exons
+from <your file>` for the `gff/` route, or `Uncompressing Exons` followed by
+`Extracting Exons` for the `mysql/` route. It writes the `chr<seq>_exLocs` mask
+files and records the mask template in `$inputDir/input.conf`, on the `exons:`
+line.
+
+For CAT/Liftoff-style annotations (CHM13/T2T, for instance) whose transcript ids
+do not match the peptide FASTA, group exons by gene instead:
+
+```bash
+EXTRACT_EXLOC_OPTS=--gene-level processEnsemblFiles $inputDir
+```
+
 Check that masked DNA database files exist (dna_rm.fa, .nhr, .nin, .nsq, etc.).
 
 
 ### Step 4. Create output directories and generate BLAST Jobs
 Run the main pipeline script:
+
+The fifth argument is the directory holding the exon masks, which depends on the
+option you used.
+
+**Option A -- GTF/GFF3 annotation:**
+
+```bash
+ppipe "$outputDir" \
+      "$inputDir/dna/dna_rm.fa" \
+      "$inputDir/dna" \
+      "$ProteinQueryFile" \
+      "$inputDir/gff" \
+      0
+```
+
+**Option B -- Ensembl MySQL tables:**
 
 ```bash
 ppipe "$outputDir" \

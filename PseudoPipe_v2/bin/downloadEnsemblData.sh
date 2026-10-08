@@ -215,11 +215,89 @@ download_pep_file() {
     fi
 }
 
+# Function to download the GTF annotation file
+download_gtf_file() {
+    local species="$1"
+    local release="$2"
+
+    if [[ "$release" == "current" ]]; then
+        gtf_url="https://ftp.ensembl.org/pub/current_gtf/${species}/"
+    else
+        gtf_url="https://ftp.ensembl.org/pub/release-${release}/gtf/${species}/"
+    fi
+
+    download_dir="${inputDir}/gff"  # Use input directory for downloads
+    mkdir -p "$download_dir"
+
+    file_list=$(wget -qO- "${gtf_url}" | grep -oE '>[a-zA-Z0-9_.-]+\.gtf\.gz<' | tr -d '><')
+
+    # Prefer the chromosome-only GTF; fall back to the main GTF
+    matching_file=$(echo "$file_list" | grep -E '\.[0-9]+\.chr\.gtf\.gz$' | head -n 1)
+    if [[ -z "$matching_file" ]]; then
+        matching_file=$(echo "$file_list" | grep -E '\.[0-9]+\.gtf\.gz$' | head -n 1)
+    fi
+
+    if [[ -z "$matching_file" ]]; then
+        echo "No GTF annotation file found for $species in release $release."
+        return
+    fi
+
+    url="${gtf_url}${matching_file}"
+    destination="${download_dir}/${matching_file}"
+
+    if [[ ! -f "$destination" ]]; then
+        echo "Downloading GTF file: $url"
+        wget -nc -O "$destination" "$url"
+    else
+        echo "GTF file already exists: $destination (Skipping)"
+    fi
+}
+
+# Function to download the PEP file
+download_pep_file() {
+    local base_url="$1"
+    local species="$2"
+    local release="$3"
+
+    pep_url="${base_url}/pep/"
+    pep_download_dir="${inputDir}/pep"  # Use current directory for downloads
+    mkdir -p "$pep_download_dir"
+
+    file_list=$(wget -qO- "${pep_url}" | grep -oE '>[a-zA-Z0-9_.-]+\.fa\.gz<' | tr -d '><')
+
+    matching_file=$(echo "$file_list" | grep -E "pep\.all\.fa\.gz")
+
+    if [[ -n "$matching_file" ]]; then
+        url="${pep_url}${matching_file}"
+        destination="${pep_download_dir}/${matching_file}"
+
+        if [[ ! -f "$destination" ]]; then
+            echo "Downloading PEP file: $url"
+            wget -nc -O "$destination" "$url"
+        else
+            echo "PEP file already exists: $destination (Skipping)"
+        fi
+    else
+        echo "No PEP file found for $species."
+    fi
+}
+
 # Ask user for species name
 read -p "Enter species Latin name (exact match required, e.g., homo_sapiens, mus_musculus): " user_species
 
 # Ask user for release number or use "current"
 read -p "Enter release number (or type 'current' for the latest release): " user_release
+
+# Ask which annotation to fetch. A GTF works for any Ensembl species and is the
+# smaller download; the MySQL dump tables are what older releases of this
+# pipeline consumed. processEnsemblFiles.sh accepts either.
+read -p "Annotation format - gff (one GTF file) or mysql (Ensembl dump tables) [gff]: " user_annotation
+user_annotation=${user_annotation:-gff}
+case "$user_annotation" in
+    gff|gtf|GFF|GTF)     user_annotation=gff ;;
+    mysql|MySQL|MYSQL)   user_annotation=mysql ;;
+    *) echo "Error: annotation format must be 'gff' or 'mysql'"; exit 1 ;;
+esac
 
 # Handle release selection
 if [[ "$user_release" == "current" || "$user_release" == "Current" ]]; then
@@ -246,7 +324,11 @@ fi
 
 # Download files
 download_genome_files "$base_url" "$user_species" "$release"
-download_mysql_files "$user_species" "$release"
+if [ "$user_annotation" = "gff" ]; then
+    download_gtf_file "$user_species" "$release"
+else
+    download_mysql_files "$user_species" "$release"
+fi
 download_pep_file "$base_url" "$user_species" "$release"
 
 

@@ -148,19 +148,93 @@ for f in *.pep.all.fa.gz; do
 done
 cd ..
 
-cd mysql
-echo Uncompressing Exons
-for f in *.gz; do
-    if [ ! -f "${f%.gz}" ]; then
-        gunzip *.gz
+require_extractor() {
+    # env.sh returns early unless it is sourced with [input_dir] [output_dir],
+    # which would leave the extractor variable empty and make the command below
+    # try to execute the peptide FASTA. Fail with something readable instead.
+    if [ -z "$1" ]; then
+        echo "Error: \$$2 is not set. Source env.sh with its input and output" >&2
+        echo "       directories before running this script:" >&2
+        echo "         . \$PSEUDOPIPE_HOME/bin/env.sh <input dir> <output dir>" >&2
+        exit 1
     fi
-done
-if [ -f "translation.txt" ]; then
-    cut translation.txt -f1,7-10 > translation_stable_id.txt
+}
+
+# ---------------------------------------------------------------------------
+# Exon masks
+#
+# The annotation may be supplied either way, and the input directory decides
+# which is used:
+#
+#   gff/    one GTF or GFF3 file (plain or gzipped). Works for any
+#           organism/assembly with such an annotation, including
+#           CAT/Liftoff-style ones such as CHM13/T2T.
+#   mysql/  the six Ensembl MySQL dump tables, as earlier releases shipped.
+#
+# Both routes write chr<seq>_exLocs mask files and record the matching
+# template in the job configuration below.
+# ---------------------------------------------------------------------------
+annFile=""
+if [ -d gff ]; then
+    for f in gff/*.gtf gff/*.gtf.gz gff/*.gff3 gff/*.gff3.gz gff/*.gff gff/*.gff.gz; do
+        if [ -f "$f" ]; then
+            annFile="$f"
+            break
+        fi
+    done
 fi
-echo Extracting Exons
-$extractExLoc ../pep/*.pep.all.fa
-cd ..
+
+haveMysql=0
+if [ -d mysql ]; then
+    for f in mysql/*.gz mysql/*.txt; do
+        if [ -f "$f" ]; then
+            haveMysql=1
+            break
+        fi
+    done
+fi
+
+if [ -n "$annFile" ] && [ $haveMysql -eq 1 ]; then
+    echo "Error: both gff/ and mysql/ hold an annotation; keep only one so the" >&2
+    echo "       source of the exon masks is unambiguous." >&2
+    exit 1
+fi
+
+if [ -n "$annFile" ]; then
+    require_extractor "$extractGffExLoc" extractGffExLoc
+    echo Extracting Exons from $annFile
+    # EXTRACT_EXLOC_OPTS passes options to the extractor, e.g.
+    #   EXTRACT_EXLOC_OPTS=--gene-level   (CAT/Liftoff annotations such as CHM13/T2T)
+    $extractGffExLoc $EXTRACT_EXLOC_OPTS pep/*.pep.all.fa "$annFile" gff
+    # Masks are named chr<seq>_exLocs and looked up as <template> % <sequence
+    # name>, so names that already start with "chr" need %s_exLocs instead.
+    firstSeq=$(zcat -f "$annFile" | grep -v '^#' | head -n 1 | cut -f1)
+    case "$firstSeq" in
+        chr*) exonSubdir=gff; exonTemplate='%s_exLocs' ;;
+        *)    exonSubdir=gff; exonTemplate='chr%s_exLocs' ;;
+    esac
+elif [ $haveMysql -eq 1 ]; then
+    cd mysql
+    echo Uncompressing Exons
+    for f in *.gz; do
+        if [ ! -f "${f%.gz}" ]; then
+            gunzip *.gz
+        fi
+    done
+    if [ -f "translation.txt" ]; then
+        cut translation.txt -f1,7-10 > translation_stable_id.txt
+    fi
+    require_extractor "$extractExLoc" extractExLoc
+    echo Extracting Exons
+    $extractExLoc ../pep/*.pep.all.fa
+    cd ..
+    exonSubdir=mysql
+    exonTemplate='chr%s_exLocs'
+else
+    echo "Error: no annotation found. Provide either gff/ with one .gtf/.gff3/.gff" >&2
+    echo "       file, or mysql/ with the Ensembl dump tables." >&2
+    exit 1
+fi
 
 echo Generating Job Configuration File
 targetDir=`pwd`
@@ -168,5 +242,5 @@ jobConf=$targetDir/input.conf
 cfilePrefix=`cd dna; ls *.dna_rm.chromosome.* | head -n 1 | sed 's/\(.*\)\.dna_rm\.chromosome\..*/\1/'`
 echo masked:$targetDir/dna/dna_rm.fa > $jobConf
 echo dna:$targetDir/dna/$cfilePrefix.dna.chromosome.%s.fa >> $jobConf
-echo exons:$targetDir/mysql/chr%s_exLocs >> $jobConf
+echo exons:$targetDir/$exonSubdir/$exonTemplate >> $jobConf
 echo pep:$targetDir/pep/$cfilePrefix.pep.all.fa >> $jobConf

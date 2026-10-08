@@ -1,12 +1,12 @@
 package:
   name: pseudopipe
-  version: "2026"
+  version: "2.1"
 
 source:
   path: ..
 
 build:
-  number: 4
+  number: 0
   # FIXED: Correct syntax and add missing channels
   channel_targets:
     - conda-forge main

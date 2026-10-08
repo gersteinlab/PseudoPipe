@@ -40,6 +40,9 @@ export fastaSplitter=${PSEUDOPIPE_HOME}/ext/splitFasta.py
 export sqDedicated=${PSEUDOPIPE_HOME}/ext/sqDedicated.py
 export sqDummy=${PSEUDOPIPE_HOME}/ext/sqDummy.py
 export extractExLoc=${PSEUDOPIPE_HOME}/core/extractKPExonLocations-April2025.py
+# Annotation may be a GTF/GFF3 file or the Ensembl MySQL dump tables;
+# processEnsemblFiles.sh picks the extractor from what the input dir holds.
+export extractGffExLoc=${PSEUDOPIPE_HOME}/core/extractGffExonLocations.py
 
 # Python configuration
 export pythonExec=$(which python3)

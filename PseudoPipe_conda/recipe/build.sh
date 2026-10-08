@@ -52,6 +52,7 @@ gen_smart_wrapper() {
 #!/bin/bash
 # Portable Conda wrapper for legacy script: $target
 export extractExLoc="python $LIB_DIR/core/extractKPExonLocations-April2025.py"
+export extractGffExLoc="python $LIB_DIR/core/extractGffExonLocations.py"
 export PATH="\$CONDA_PREFIX/bin:\$PATH"
 
 # Create a dummy local env.sh file so hardcoded script sourcing passes silently
@@ -90,6 +91,7 @@ gen_smart_wrapper "$LIB_DIR/ext/splitFasta.py" "splitFasta"
 gen_smart_wrapper "$LIB_DIR/ext/sqDedicated.py" "sqDedicated"
 gen_smart_wrapper "$LIB_DIR/ext/sqDummy.py" "sqDummy"
 gen_smart_wrapper "$LIB_DIR/core/extractKPExonLocations-April2025.py" "extractKPExonLocations"
+gen_smart_wrapper "$LIB_DIR/core/extractGffExonLocations.py" "extractGffExonLocations"
 
 # 5. Final Cleanup (Sanitizes Windows Line Endings)
 find "$PREFIX" -type f \( -name "*.py" -o -name "*.sh" -o -name "*.pl" \) -exec sed -i 's/\r$//' {} +

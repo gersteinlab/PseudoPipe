@@ -31,7 +31,7 @@ cd PseudoPipe
 ```
 
 ```bash
-cd PseudoPipe_v2
+cd PseudoPipe2.0
 ```
 
 
@@ -245,7 +245,7 @@ You should see the following directories on success:
 
 ### Step 10. Generate Final Results
 
-Read more about output files at: https://github.com/gersteinlab/PseudoPipe/blob/main/PseudoPipe_v2/GTF.md 
+Read more about output files at: https://github.com/gersteinlab/PseudoPipe/blob/main/PseudoPipe2.0/GTF.md 
 
 
 **Generate pseudogene annotation file:**

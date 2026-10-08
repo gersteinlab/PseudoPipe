@@ -1,6 +1,6 @@
 # Validation: does the Python 3 port reproduce legacy PseudoPipe?
 
-This document records the evidence that `PseudoPipe_v2` (Python 3) produces the same
+This document records the evidence that `PseudoPipe2.0` (Python 3) produces the same
 pseudogene calls as the original Python 2 pipeline, and characterises the small number of
 calls that differ and why.
 
@@ -21,9 +21,9 @@ code and not to the data:
 
 | Arm | Code | Language |
 |---|---|---|
-| `v1` | `PseudoPipe_v1` — byte-identical to the `ppipe.tar.gz` release from pseudogene.org | Python 2 |
+| `v1` | `PseudoPipe1.0` — byte-identical to the `ppipe.tar.gz` release from pseudogene.org | Python 2 |
 | `bench` | `PseudoPipe_benchmark` — v1 logic, print statements translated | Python 2 |
-| `v2` | `PseudoPipe_v2` | Python 3 |
+| `v2` | `PseudoPipe2.0` | Python 3 |
 
 Shared inputs for every arm: the same processed BLAST hits, the same MySQL-derived exon
 masks, the same query FASTA that the BLAST run used, and the same `tfasty35` binary. Only
@@ -144,5 +144,5 @@ The runs and comparison scripts live outside the repository:
 - `gff_test/regress_2026-09-17/` — the earlier three-arm regression, `result.log`.
 - `gff_test/v1v2_full/result_rerun.log` — the v1-run-twice stability control.
 
-Final tables are built with `PseudoPipe_v2/ext/genPgeneResult.sh` and compared as whole
+Final tables are built with `PseudoPipe2.0/ext/genPgeneResult.sh` and compared as whole
 lines, order-independently; intermediate files are compared byte for byte.

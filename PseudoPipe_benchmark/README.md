@@ -55,16 +55,17 @@ the translation with an algorithm change. To reproduce a pre-2026 result, point
 
 ## Validation
 
-[docs/VALIDATION.md](../docs/VALIDATION.md) records the Python 2 vs Python 3
-comparison.
+[docs/VALIDATION.md](../docs/VALIDATION.md) records the evidence, re-run under the
+shipped `overlapMask` filter: this Python 2 benchmark is identical to PseudoPipe1.0
+genome-wide and byte for byte at both seeds, and PseudoPipe2.0 agrees on 17,469 of
+17,475 calls (99.966%). All six exceptions are ties between candidates the algorithm
+cannot distinguish -- five parent relabels where the two parents have byte-identical
+sequences, and one locus where mutual containment makes the survivor depend on input
+order.
 
-**Re-validation is in progress.** The 288-job run recorded there was made with the
-superseded `locateMatch` filter in all three arms. That run was internally fair --
-one filter throughout, so the translation question it asked was asked honestly --
-but it does not describe the code now shipped. The same matrix is being re-run with
-`overlapMask`. Until it completes, treat the call counts and the agreement rate in
-that document as historical, and the findings about tie-breaking and seed
-sensitivity as still current: none of them involves the exon-mask filter.
+That document also compares the run against the same matrix under the superseded
+`locateMatch` filter, so the effect of the filter change on the validation itself is
+on the record.
 
 One caveat that document explains in full and that matters whenever you compare
 two runs: `tfasty35` seeds its shuffled-library statistics from the wall clock,

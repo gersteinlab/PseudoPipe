@@ -99,7 +99,6 @@ then
 	done > jobs
 
 	$pythonExec $jobsExec jobs
-#	/home/bp272/bin/SimpleQueue/sqPBS.py gerstein 4.8 bp272 BLAST jobs | qsub > Queue
 	
 	while :
 	do
@@ -120,7 +119,6 @@ then
         echo "\"(cd $(pwd); $pythonExec $blastHandler $inputPEP  'split\d{4}.Out\Z' ../output; touch processed.stamp)\"" > jobs
 
        $pythonExec $jobsExec jobs
-#        /home/bp272/bin/SimpleQueue/sqPBS.py gerstein 4.8 bp272 PROC jobs | qsub > Queue
 
         while :
         do
@@ -159,7 +157,6 @@ do
 	done > jobs
 
 	$pythonExec $jobsExec jobs
-#        /home/bp272/bin/SimpleQueue/sqPBS.py gerstein 4.8 bp272 Pgene jobs | qsub > Queue
 
         while :
         do

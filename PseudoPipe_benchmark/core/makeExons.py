@@ -143,7 +143,7 @@ print '...running %s ...' % sys.argv[0]
 ## #  read in the cytogeneic band info
 ## #==================================== [zz]
 
-## bandFile = openOrFail('/home/carriero/bioInformatics/ZhaoleiZhang/ensembl/mouse-030321/mysql/mus_musculus_core_11_3/karyotype.txt.sorted.table', 'r')
+## bandFile = openOrFail('.../mysql/karyotype.txt.sorted.table', 'r')
 ## for line in bandFile:
 ##     f = line.split('\t')
 ##     try:    bandHash[f[1]].append((f[4], int(f[2]), int(f[3])))

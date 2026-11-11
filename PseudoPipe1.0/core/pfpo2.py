@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python2
 
 # informal parser for the output of tfasty, which we assume has the form
 

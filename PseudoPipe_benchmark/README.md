@@ -14,27 +14,57 @@ translation; any difference between this tree and PseudoPipe1.0 would mean this
 tree is not a faithful copy.
 
 **Use PseudoPipe2.0 or PseudoPipe_conda_v2.1 for real work.** This tree is for
-verification and for reproducing historical results.
+verifying the Python 2 to Python 3 translation. It is not a bit-for-bit reproduction
+of the historical release -- see [the exon-mask filter](#the-exon-mask-filter) below
+for why, and for how to reproduce pre-2026 results.
 
 ## Relationship to PseudoPipe1.0
 
-The `core/` scripts here are byte-identical to `PseudoPipe1.0/core/` except for
-`processBlastOutput.py`, which differs in two ways, neither affecting behaviour:
+Both trees run the same algorithm under Python 2. `core/` differs from
+`PseudoPipe1.0/core/` only in ways that do not affect behaviour:
 
-- its shebang is `#!/usr/bin/env python2` rather than `#!/usr/bin/env python`,
-  so it runs under Python 2 on systems where `python` is Python 3
-- one `print` statement is parenthesised
+- `processBlastOutput.py` — shebang is `#!/usr/bin/env python2` rather than
+  `#!/usr/bin/env python`, so it runs under Python 2 on systems where `python`
+  is Python 3, and one `print` statement is parenthesised
+- `filterEnsemblGene.py` — same `overlapMask` implementation, with leading tabs
+  expanded to spaces so the file passes `python2 -tt`. Verified behaviour-preserving:
+  identical token stream (669 tokens) and byte-identical output on the same input
 
-`core/` also carries two extra exon extractors, `extractKPExonLocations-Aug2016.py`
-(the one `bin/env.sh` selects) and `extractKPExonLocations-Jan2016.py`.
+`core/` also carries `extractKPExonLocations-Jan2016.py` alongside the
+`-Aug2016.py` that `bin/env.sh` selects.
+
+### The exon-mask filter
+
+Both trees ship `overlapMask`, and `filterEnsemblGene.old.py` preserves the
+superseded `locateMatch` for provenance and for reproducing pre-2026 results.
+
+This matters for what this tree is for. `locateMatch` is the implementation the
+historical releases shipped, but it is **wrong on the mask files PseudoPipe
+actually produces**: it assumes the exon intervals are disjoint, and with one row
+per Ensembl `exon_id` they are not. It therefore keeps BLAST hits that sit on
+protein-coding exons — 96,787 of them genome-wide, 2.51% of its own output,
+measured against a brute-force reference that `overlapMask` matches exactly.
+[docs/VALIDATION.md](../docs/VALIDATION.md) has the adjudication.
+
+So this tree deliberately does **not** reproduce the historical release
+bit-for-bit. Its job is to isolate the Python 2 → Python 3 translation, which
+requires running the same filter as the arms it is compared against; a tree that
+pinned `locateMatch` while PseudoPipe1.0 and 2.0 ship `overlapMask` would confound
+the translation with an algorithm change. To reproduce a pre-2026 result, point
+`runScripts.py`'s first stage at `filterEnsemblGene.old.py`.
 
 ## Validation
 
-[docs/VALIDATION.md](../docs/VALIDATION.md) records the evidence that the Python 3
-port reproduces legacy PseudoPipe: this Python 2 benchmark is identical to
-PseudoPipe1.0 genome-wide and byte for byte, and PseudoPipe2.0 agrees on 17,731
-of 17,734 calls, the three exceptions being ties between candidates the
-algorithm cannot distinguish.
+[docs/VALIDATION.md](../docs/VALIDATION.md) records the Python 2 vs Python 3
+comparison.
+
+**Re-validation is in progress.** The 288-job run recorded there was made with the
+superseded `locateMatch` filter in all three arms. That run was internally fair --
+one filter throughout, so the translation question it asked was asked honestly --
+but it does not describe the code now shipped. The same matrix is being re-run with
+`overlapMask`. Until it completes, treat the call counts and the agreement rate in
+that document as historical, and the findings about tie-breaking and seed
+sensitivity as still current: none of them involves the exon-mask filter.
 
 One caveat that document explains in full and that matters whenever you compare
 two runs: `tfasty35` seeds its shuffled-library statistics from the wall clock,

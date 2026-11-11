@@ -3,7 +3,7 @@ use strict;
 
 # This script update the result gff files by adding number of removed prefix nt back. These files will be uploaded to tables
 
-open PREFIX, "/net/gerstein/bp272/DATA/PPIPE/ppipe_input/homo_sapiens_70_37/dna/output.txt" or die( "Fail open prefix file" );
+open PREFIX, ".../dna/output.txt" or die( "Fail open prefix file" );
 
 my %patch_prefix = ();
 while( <PREFIX> ) {

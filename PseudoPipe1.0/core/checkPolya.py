@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python2
 
 ##===========================================================
 # for each match, print out the 3' downstream nt sequence

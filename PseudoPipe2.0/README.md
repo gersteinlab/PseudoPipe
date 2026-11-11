@@ -171,7 +171,7 @@ do not match the peptide FASTA, group exons by gene instead:
 EXTRACT_EXLOC_OPTS=--gene-level $processEnsemblFiles $inputDir
 ```
 
-Check that masked DNA database files exist (dna_rm.fa, .nhr, .nin, .nsq, etc.).
+Check that masked DNA database files exist in the dna directory (dna_rm.fa, .nhr, .nin, .nsq, etc.).
 If missing, create BLAST database manually:
 
 ```bash

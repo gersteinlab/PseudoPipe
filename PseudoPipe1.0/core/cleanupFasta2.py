@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python2
 
 #==========================================================================================
 #  This script does the 2nd step of the "clean-up" procedure 

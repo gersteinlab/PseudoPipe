@@ -5,7 +5,7 @@ if [ -f "$2" ]; then rm -f $2; fi
 
 for i in `cd $1; pwd`/pgenes/*/pgenes/*.all.fa
 do 
-	gzip -c $i >> $2;
+	gzip -c $i >> $1/$2;
 done
 
 echo Finished generating pgene full alignment

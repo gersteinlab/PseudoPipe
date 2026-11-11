@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python2
 
 # we assume we are in a directory containing the mysql files:
 # exon.txt.table

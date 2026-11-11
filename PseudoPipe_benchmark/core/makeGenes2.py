@@ -178,7 +178,7 @@ counterHash = {}
 
 ## (BandName, BandBegin, BandEnd) = (0, 1, 2)
 ## bandHash = {}
-## bandFile = openOrFail('/home/carriero/bioInformatics/ZhaoleiZhang/ensembl/mouse-030321/mysql/mus_musculus_core_11_3/karyotype.txt.sorted.table', 'r')
+## bandFile = openOrFail('.../mysql/karyotype.txt.sorted.table', 'r')
 ## for l in bandFile:
 ##     f = l[:-1].split('\t')[0:5] # f1, chr, beg, end, band, ....
 ##     try: bandHash[f[1]].append((f[4], int(f[2]), int(f[3])))

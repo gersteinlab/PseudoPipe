@@ -12,7 +12,6 @@ build:
   # Pure Python/shell: one build serves every platform. The architecture-specific
   # pieces (blast, fasta35) are separate packages resolved per platform.
   noarch: generic
-  script: bash ${RECIPE_DIR}/build.sh
 
 requirements:
   run:

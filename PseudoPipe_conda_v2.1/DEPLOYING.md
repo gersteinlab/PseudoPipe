@@ -22,10 +22,38 @@ from conda-forge. Nothing has to be compiled by the user.
 
 ## One-time setup
 
+### anaconda.org, not anaconda.com
+
+These are two different services and the distinction is easy to miss.
+
+* **anaconda.org** hosts classic conda channels -- the `conda install -c <name>`
+  form. This is what we publish to.
+* **anaconda.com** is the newer unified platform. An organisation created there
+  is *not* a conda channel, and `anaconda upload` cannot target it: every site
+  in the client's config points at `https://api.anaconda.org`.
+
+Logging in at anaconda.com and then uploading fails with a message that reads
+like a permissions problem but is not:
+
+```
+Using Anaconda API: https://api.anaconda.org
+[ERROR] User "gersteinlab" does not exist
+```
+
+The namespace simply does not exist on the service the uploader talks to.
+Create the organisation at <https://anaconda.org> (separate registration from
+anaconda.com; the same email is fine) before going further.
+
 ```bash
 conda install -n base -c conda-forge conda-build anaconda-client
-anaconda login          # use an account with write access to the gersteinlab org
+anaconda login          # at the destination prompt, choose anaconda.org
+anaconda whoami         # confirm: api.anaconda.org, and your user
 ```
+
+`--user gersteinlab` below is correct as written: you authenticate as yourself
+and `--user` names the destination organisation, which your account must have
+upload rights to. Substituting your personal username publishes to your own
+channel instead of the lab's.
 
 ## 1. Build and upload `fasta35`
 
@@ -34,9 +62,13 @@ It is architecture-specific, so build it once per platform you want to support
 
 ```bash
 cd PseudoPipe_conda_v2.1
-conda build recipe-fasta35/ -c conda-forge --output-folder build-out
-anaconda upload --user gersteinlab build-out/*/fasta35-35.1.5-*.conda
+conda build recipe-fasta35/ --override-channels -c conda-forge \
+    --output-folder build-out
+anaconda upload --user gersteinlab build-out/linux-64/fasta35-35.1.5-*.conda
 ```
+
+`--override-channels` matters here. If the base config also carries `defaults`,
+the solve can run for over an hour; pinned to conda-forge alone it takes minutes.
 
 ## 2. Build and upload `pseudopipe`
 
@@ -44,9 +76,14 @@ anaconda upload --user gersteinlab build-out/*/fasta35-35.1.5-*.conda
 `--use-local` so the solver can see your freshly-built copy.
 
 ```bash
-conda build recipe/ -c gersteinlab -c conda-forge -c bioconda --output-folder build-out
+conda build recipe/ --override-channels \
+    -c file://$PWD/build-out -c conda-forge -c bioconda \
+    --output-folder build-out
 anaconda upload --user gersteinlab build-out/noarch/pseudopipe-2.1-*.conda
 ```
+
+`-c file://$PWD/build-out` points at the `fasta35` you just built. Once it is
+published, `-c gersteinlab` can be used instead.
 
 `noarch: generic` means this one build serves every platform.
 
@@ -64,7 +101,8 @@ Test in a clean environment, from outside the org account, so you are exercising
 the real install path and not your local build cache:
 
 ```bash
-conda create -n pp-test -c gersteinlab -c conda-forge -c bioconda pseudopipe
+conda create -n pp-test --override-channels --strict-channel-priority \
+    -c gersteinlab -c conda-forge -c bioconda pseudopipe
 conda activate pp-test
 
 which ppipe processEnsemblFiles genPgeneResult
@@ -75,6 +113,30 @@ source $CONDA_PREFIX/share/pseudopipe/bin/env.sh /tmp/in /tmp/out
 echo "$blastExec"      # -> $CONDA_PREFIX/bin/tblastn
 echo "$fastaExec"      # -> $CONDA_PREFIX/bin/tfasty35
 ```
+
+---
+
+## Verified locally (2026-11-12)
+
+Both recipes were built and installed end to end before this document was
+written, on linux-64 with conda-build 26.9.1:
+
+| | result |
+|---|---|
+| `fasta35-35.1.5-h9bf148f_0.conda` | builds, test block passes |
+| `pseudopipe-2.1-0.conda` | builds noarch, 17 entry points, test block passes |
+| clean `conda create` | resolves pseudopipe + fasta35 + blast 2.16.0 + bedtools 2.31.1 |
+| `env.sh` in that environment | resolves `blastExec`, `makeblastdb`, `fastaExec` into `$CONDA_PREFIX/bin` |
+
+Three faults were found this way and fixed, none of them visible to a YAML or
+shell syntax check: `build.sh` declared alongside a `build: script:` key, which
+conda-build rejects outright; and two compile failures in FASTA 35.1.5 under a
+current toolchain -- an implicit `getopt` declaration, and C23 reinterpreting
+K&R empty parameter lists as `(void)`. The latter two are handled by pinning
+`-std=gnu17` in `recipe-fasta35/build.sh` rather than patching upstream sources.
+
+What has **not** been verified is the upload itself, which needs credentials for
+the organisation.
 
 ---
 

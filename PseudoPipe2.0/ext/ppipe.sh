@@ -5,19 +5,25 @@ if [ $# -lt 5 ]; then
     exit 1
 fi
 
-. `dirname $0`/../bin/env.sh  # Ensure env.sh is correctly sourced
+# Re-source env.sh with the input/output directories already exported by the
+# caller. A sourced script inherits the CALLER's positional parameters, so a
+# bare `. env.sh` would hand it ppipe.sh's own $1..$6 -- env.sh would then set
+# inputDir to the output directory and outputDir to the dna_rm.fa path.
+. `dirname $0`/../bin/env.sh "$inputDir" "$outputDir"
 
 # Set directory variables
 outDir=`if [ ! -d $1 ]; then mkdir -p $1; fi; cd $1; pwd`
 rmkDir=`if [ -d $2 ]; then cd $2; pwd; else echo $2; fi`
 pepDir=`if [ -d $4 ]; then cd $4; pwd; else echo $4; fi`
-dnaTmp=`if [ -d $3 ]; then cd $3; pwd; echo "/%s.fa"; else echo $3; fi`
-emkTmp=`if [ -d $5 ]; then cd $5; pwd; echo "/%s_exLocs"; else echo $5; fi`
+
+# Arguments 3 (input dna dir) and 5 (exon mask dir) are accepted for backward
+# compatibility with the legacy invocation but are not used here: this script
+# only creates the output tree and writes the BLAST job list. The per-chromosome
+# DNA and exon-mask templates are read from $ChromosomeFastaTemplate and
+# $ExonMaskTemplate, which env.sh derives from <input dir>/input.conf.
 
 inputDNA=$outDir/dna/dna_all.fa
 inputPEP=$outDir/pep/pep_all.fa
-
-jobsExec=$sqDummy; if [ "$6" = "1" ]; then jobsExec=$sqDedicated; fi
 
 echo "Making directories..."
 cd $outDir

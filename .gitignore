@@ -1,3 +1,21 @@
+# build artefacts
+*.pyc
+__pycache__/
+*.egg-info/
+
+# OS cruft
+.DS_Store
+Thumbs.db
+
+# bundled dependency archives: the trees are fetched/built, not tracked
 *.tar
+*.tar.gz
+*.tgz
 *.gz
-PseudoPipe_conda/dependencies/
+*.zip
+
+# bundled tool trees are not tracked; install them or use the conda package
+PseudoPipe2.0/dependencies/
+
+# stray local working copy, not part of the release
+/PseudoPipe/

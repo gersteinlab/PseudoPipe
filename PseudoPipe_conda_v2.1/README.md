@@ -155,7 +155,7 @@ or the dump tables into `mysql/`, plus `dna/` and `pep/` either way.
 >
 >Download DNA files into the dna directory (do not decompress .gz):
 >
->* https://ftp.ensembl.org/pub/release-115/fasta/homo_sapiens/dna/Homo_sapiens.GRCh38.dna.>chromosome.*.fa.gz 
+>* https://ftp.ensembl.org/pub/release-115/fasta/homo_sapiens/dna/Homo_sapiens.GRCh38.dna.chromosome.*.fa.gz 
 >
 >Download peptide file into the pep directory:
 >

@@ -4,8 +4,8 @@ To use PseudoPipe, choose a version from the list below (PseudoPipe2.0 recommend
 
 | Folder name | Description | Python version | BLAST version | Annotation type |
 | --- | --- | --- | --- | --- |
-| PseudoPipe2.0 | The newest version of PseudoPipe (2026) with the same algorithm as PseudoPipe2006 but updated dependencies | Python 3 | <= BLAST 2.16 | a GTF/GFF3 annotation, or the six Ensembl MySQL dump tables |
-| PseudoPipe_conda_v2.1 | Conda-installable packaging of PseudoPipe2.0 -- same algorithm and dependency versions, installed via `conda build`/`conda install` instead of manual setup | Python 3 | BLAST 2.16.0 | a GTF/GFF3 annotation, or the six Ensembl MySQL dump tables |
+| PseudoPipe2.0 | The newest version of PseudoPipe (2026) with the same algorithm as PseudoPipe2006 but updated dependencies | Python 3 | BLAST+ 2.16.x | a GTF/GFF3 annotation, or the six Ensembl MySQL dump tables |
+| PseudoPipe_conda_v2.1 | Conda packaging of PseudoPipe2.0 -- same algorithm and dependency versions, installed with `conda install` so BLAST+, tfasty35 and bedtools are resolved automatically | Python 3 | BLAST+ 2.16.x | a GTF/GFF3 annotation, or the six Ensembl MySQL dump tables |
 | PseudoPipe1.0 | The original legacy PseudoPipe | Python 2 | BLAST 2.2.13 | six Ensembl MySQL dump tables |
 | PseudoPipe_benchmark | PseudoPipe1.0's algorithm, used to verify that the Python 2 to 3 translation changed no results; see [PseudoPipe_benchmark/README.md](PseudoPipe_benchmark/README.md) | Python 2 | BLAST 2.2.13 | six Ensembl MySQL dump tables |
 

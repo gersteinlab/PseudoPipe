@@ -43,10 +43,26 @@ same either way.
 
 ### Step 0. Requirements
 
-- Unix-like OS (tested on Ubuntu, bash shell)  
-- Python ≥ 3.1 
-- BLAST+ ≥ 2.16.0 (Download at [NCBI BLAST download page](https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/))
-- FASTA 35.1.5 (Download at [FASTA download page](https://fasta.bioch.virginia.edu/wrpearson/fasta/fasta33-35/))
+These tools are **not** bundled with the repository; install them and make sure
+each is on your `PATH` before running any step. `bin/env.sh` resolves them from
+`PATH` (it will also use a `dependencies/` tree if you choose to install one
+beside the pipeline).
+
+- Unix-like OS (tested on Ubuntu, bash shell)
+- Python ≥ 3.9
+- BLAST+ 2.16.x, providing `tblastn` and `makeblastdb`
+  ([NCBI BLAST download page](https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/)).
+  The published call sets were produced with 2.16.
+- FASTA 35.1.5, providing `tfasty35`
+  ([FASTA download page](https://fasta.bioch.virginia.edu/wrpearson/fasta/fasta33-35/)).
+  Note this is **not** the 36.x series that most package managers ship: 36 installs
+  `tfasty36`, a different aligner version.
+- `bedtools` — only for the optional QC step in Step 10 (`ppipeExonIntercect`)
+- Python `numpy` and `matplotlib` — only for `ext/plot_overlap.py`
+
+If you would rather not install these by hand, `PseudoPipe_conda_v2.1` packages
+the pipeline and all of the above as conda dependencies.
+
 - PseudoPipe 
 ```bash
 git clone https://github.com/gersteinlab/PseudoPipe
@@ -70,8 +86,8 @@ mkdir -p ppipe_input/human ppipe_output/human
 Source the PseudoPipe environment.
 
 ```bash 
-# Usage: source pseudoEnv.sh [input_dir] [output_dir]
-source pathTo/PseudoPipe/bin/env.sh pathTo/ppipe_input/human pathTo/ppipe_output/human
+# Usage: source env.sh [input_dir] [output_dir]
+source pathTo/PseudoPipe/PseudoPipe2.0/bin/env.sh pathTo/ppipe_input/human pathTo/ppipe_output/human
 ```
 Test that the environment is correctly sourced using: 
 ```
@@ -106,7 +122,7 @@ or the dump tables into `mysql/`, plus `dna/` and `pep/` either way.
 >
 >Download DNA files into the dna directory (do not decompress .gz):
 >
->* https://ftp.ensembl.org/pub/release-115/fasta/homo_sapiens/dna/Homo_sapiens.GRCh38.dna.>chromosome.*.fa.gz 
+>* https://ftp.ensembl.org/pub/release-115/fasta/homo_sapiens/dna/Homo_sapiens.GRCh38.dna.chromosome.*.fa.gz 
 >
 >Download peptide file into the pep directory:
 >
@@ -145,8 +161,8 @@ export ProteinQueryFile=${inputDir}/pep/Homo_sapiens.GRCh38.pep.all.fa # Change 
 ```
 Source again
 ```bash 
-# Usage: source pseudoEnv.sh [input_dir] [output_dir]
-source pathTo/PseudoPipe/bin/env.sh pathTo/ppipe_input/human pathTo/ppipe_output/human
+# Usage: source env.sh [input_dir] [output_dir]
+source pathTo/PseudoPipe/PseudoPipe2.0/bin/env.sh pathTo/ppipe_input/human pathTo/ppipe_output/human
 ```
 
 ### Step 4. Process ENSEMBL Files
@@ -182,9 +198,12 @@ makeblastdb -in dna_rm.fa -dbtype nucl -out dna_rm -parse_seqids -blastdb_versio
 ### Step 5. Create output directories and generate BLAST Jobs
 Run the main pipeline script:
 
-The fifth argument is the exon-mask template, which depends on the option you
-used. It is the `exons:` line of `$inputDir/<input dir name>.conf` that Step 4
-wrote, so copy it from there if unsure.
+This creates the output tree and writes the BLAST job list. Arguments 3 and 5
+(the DNA and exon-mask paths) are accepted for backward compatibility with the
+legacy invocation but are **not** read by this script -- the per-chromosome
+templates come from `$ChromosomeFastaTemplate` and `$ExonMaskTemplate`, which
+`env.sh` derives from the `.conf` file Step 4 wrote. Pass them as shown so the
+command remains valid for the legacy driver.
 
 **Option A -- GTF/GFF3 annotation:**
 
@@ -199,8 +218,10 @@ $ppipe \
 ```
 
 If your assembly's sequence names already begin with `chr` (CHM13/T2T, for
-instance), Step 4 will have recorded `gff/%s_exLocs` instead -- use that, so the
-lookup does not become `chrchr1_exLocs`.
+instance), Step 4 records `gff/%s_exLocs` rather than `gff/chr%s_exLocs`, so the
+mask lookup does not become `chrchr1_exLocs`. `env.sh` picks this up from the
+`.conf` file automatically; check the `exons:` line there if a later step cannot
+find its masks.
 
 **Option B -- Ensembl MySQL tables:**
 
@@ -295,7 +316,7 @@ cd "${outputDir}/pgenes/plus"
 export PP_STRAND=P
 
 
-ms=$(cd ../../blast/processed && for f in *_M_blastHits.sorted; do echo ${f/_M_blastHits.sorted/}; done)
+ms=$(cd ../../blast/processed && for f in *_P_blastHits.sorted; do echo ${f/_P_blastHits.sorted/}; done)
 
 while read -r c; do
     echo "cd $(pwd); export PP_STRAND=P; source $PSEUDOPIPE_HOME/bin/env.sh $inputDir $outputDir; touch stamp/$c.Start; python3 $PSEUDOPIPE_HOME/core/runScripts.py $c > log/$c.log 2>&1; touch stamp/$c.Stop" >> jobs

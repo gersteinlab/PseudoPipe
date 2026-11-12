@@ -1,5 +1,0 @@
---2025-01-28 13:26:21--  https://ftp.ensembl.org/pub/release-Fetching%20latest%20Ensembl%20release...%0ALatest%20Ensembl%20release:%20113%0A113/fasta/homo_sapiens/dna/homo_sapiens.dna.chromosome.22.fa.gz
-Resolving ftp.ensembl.org (ftp.ensembl.org)... 193.62.193.169
-Connecting to ftp.ensembl.org (ftp.ensembl.org)|193.62.193.169|:443... connected.
-GnuTLS: Error in the push function.
-Unable to establish SSL connection.

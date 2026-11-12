@@ -154,7 +154,7 @@ Create job list.
 ```
 cd pathTo/ppipe_output/panTro3/blast/processed/
 
-echo " cd $(pwd); pathTo/PseudoPipe/core/processBlastOutput.py pathTo/ppipe_input/panTro3/pep/Pan_troglodytes.Pan_tro_3.0.pep.all.fa  'split\d{4}.Out\Z' pathTo/output   ; touch processed.stamp " > jobs
+echo " cd $(pwd); pathTo/PseudoPipe/core/processBlastOutput.py pathTo/ppipe_input/panTro3/pep/Pan_troglodytes.Pan_tro_3.0.pep.all.fa  'split\d{4}.Out\Z' ../output   ; touch processed.stamp " > jobs
 ```
 
 #### Step 7.2

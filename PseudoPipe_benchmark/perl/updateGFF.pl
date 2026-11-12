@@ -1,4 +1,4 @@
-#! /usr/bin/perl;
+#!/usr/bin/perl
 use strict;
 
 # This script update the result gff files by adding number of removed prefix nt back. These files will be uploaded to tables

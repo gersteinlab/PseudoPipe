@@ -1,4 +1,4 @@
-#! /usr/bin/perl;
+#!/usr/bin/perl
 use strict;
 
 open PGENE, "homo_sapiens_65_37_pgenes.txt" or die( "Fail open pgene input" );

@@ -19,3 +19,8 @@ PseudoPipe2.0/dependencies/
 
 # stray local working copy, not part of the release
 /PseudoPipe/
+
+PseudoPipe_benchmark/dependencies/
+
+# maintainer-only: channel publishing instructions
+PseudoPipe_conda_v2.1/DEPLOYING.md

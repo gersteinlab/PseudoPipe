@@ -18,9 +18,19 @@ export pythonExec=python2
 
 
 # Alignment tools configuration
-export formatDB=$PSEUDOPIPE_HOME/dependencies/blast-2.2.13/bin/formatdb
-export blastExec=$PSEUDOPIPE_HOME/dependencies/blast-2.2.13/bin/blastall
-export fastaExec=$PSEUDOPIPE_HOME/dependencies/fasta-35.1.5/tfasty35
+# Resolve to a dependencies/ tree if one has been installed beside this
+# directory, otherwise to PATH. Falling back to the bare command name makes a
+# missing tool fail with a readable "command not found" rather than silently
+# running nothing. See the README for where to get BLAST 2.2.13 and FASTA 35.1.5.
+_pp_resolve() {   # _pp_resolve <bundled path> <command name>
+    if [ -x "$1" ]; then printf '%s\n' "$1"
+    elif command -v "$2" >/dev/null 2>&1; then command -v "$2"
+    else printf '%s\n' "$2"
+    fi
+}
+export formatDB=$(_pp_resolve "$PSEUDOPIPE_HOME/dependencies/blast-2.2.13/bin/formatdb" formatdb)
+export blastExec=$(_pp_resolve "$PSEUDOPIPE_HOME/dependencies/blast-2.2.13/bin/blastall" blastall)
+export fastaExec=$(_pp_resolve "$PSEUDOPIPE_HOME/dependencies/fasta-35.1.5/tfasty35" tfasty35)
 
 
 

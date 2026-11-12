@@ -1,4 +1,4 @@
-#/bin/sh
+#!/bin/sh
 if [ $# -lt 6 ]
 then
         echo "Usage: $0 [output dir] [masked dna file/dir] [dna files pattern/dir] [pep file/dir] [exon files pattern/dir] [nodes] [queue (optional)]"

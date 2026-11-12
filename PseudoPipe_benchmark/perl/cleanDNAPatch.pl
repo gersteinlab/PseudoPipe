@@ -1,4 +1,4 @@
-#! /usr/bin/perl;
+#!/usr/bin/perl
 use strict;
 
 # This script removes start and end repeats from DNA, where the start and end coordinates are in the first comment line of fasta file

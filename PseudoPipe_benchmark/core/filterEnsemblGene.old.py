@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python2
 
 ##=========================================================================
 ## read in the BLAST parsed ouput for each chr, filter with the masks

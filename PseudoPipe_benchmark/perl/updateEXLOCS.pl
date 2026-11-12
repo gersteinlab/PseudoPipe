@@ -1,4 +1,4 @@
-#! /usr/bin/perl;
+#!/usr/bin/perl
 use strict;
 
 #This file has two columns: chromsome and number of prefix nt removed. This file is generated when "cleanning" patch DNA.

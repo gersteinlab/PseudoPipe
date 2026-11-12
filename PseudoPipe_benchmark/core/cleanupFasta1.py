@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python2
 
 ##===========================================================================================
 # The raw parsed outputs from fasta realignment are "cleaned up" in 3 steps

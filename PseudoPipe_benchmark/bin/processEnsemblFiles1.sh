@@ -1,4 +1,4 @@
- #/bin/sh!
+#!/bin/sh
 #modified version
 if [ $# -lt 1 ]
 then

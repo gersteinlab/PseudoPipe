@@ -1,4 +1,4 @@
-#! /usr/bin/perl;
+#!/usr/bin/perl
 use strict;
 
 open OUTPUT, ">output.txt" or die( "Fail create output file" );

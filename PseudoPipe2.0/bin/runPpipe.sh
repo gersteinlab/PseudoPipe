@@ -1,4 +1,4 @@
-#/bin/sh
+#!/bin/sh
 if [ $# -lt 4 ]
 then
         echo "Usage: $0 [output dir] [config file] [nodes] [queue]"

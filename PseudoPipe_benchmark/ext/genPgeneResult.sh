@@ -1,4 +1,4 @@
-#/bin.sh
+#!/bin/sh
 if [ $# -lt 2 ]
 then
 	echo usage: ppResult [output dir] [output file]

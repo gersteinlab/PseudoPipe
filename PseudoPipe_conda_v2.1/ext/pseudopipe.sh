@@ -1,4 +1,4 @@
-#/bin/sh
+#!/bin/sh
 if [ $# -lt 5 ]
 then
         echo "Usage: ppipe [output dir] [masked dna dir] [input dna dir] [input pep dir] [exon mask dir] [PBS?]"

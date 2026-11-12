@@ -23,9 +23,11 @@ for why, and for how to reproduce pre-2026 results.
 Both trees run the same algorithm under Python 2. `core/` differs from
 `PseudoPipe1.0/core/` only in ways that do not affect behaviour:
 
-- `processBlastOutput.py` — shebang is `#!/usr/bin/env python2` rather than
-  `#!/usr/bin/env python`, so it runs under Python 2 on systems where `python`
-  is Python 3, and one `print` statement is parenthesised
+- every `core/` script carries `#!/usr/bin/env python2` rather than
+  `#!/usr/bin/env python`. `runScripts.py` execs each stage directly, so the
+  shebang decides the interpreter; on any current system `python` is Python 3
+  and this Python 2 code would fail immediately. Only the shebang line differs.
+  `processBlastOutput.py` additionally has one `print` statement parenthesised
 - `filterEnsemblGene.py` — same `overlapMask` implementation, with leading tabs
   expanded to spaces so the file passes `python2 -tt`. Verified behaviour-preserving:
   identical token stream (669 tokens) and byte-identical output on the same input
@@ -77,20 +79,29 @@ genome-wide comparisons pin the seed for exactly this reason.
 
 - Unix-like OS (bash)
 - **Python 2** -- this tree is Python 2 code and will not run under Python 3
-- BLAST 2.2.13 and FASTA 35.1.5, both bundled under `dependencies/`
+- **BLAST 2.2.13** (`formatdb`, `blastall`) and **FASTA 35.1.5** (`tfasty35`)
 
-`bin/env.sh` resolves all three tools inside this tree via `PSEUDOPIPE_HOME`, so
-no paths need editing:
+The exact versions matter: this tree exists to reproduce the legacy release, and
+newer BLAST or a newer FASTA series would change the results it is meant to pin.
+Neither is bundled -- binaries are not tracked in the repository.
 
-```sh
-export formatDB=$PSEUDOPIPE_HOME/dependencies/blast-2.2.13/bin/formatdb
-export blastExec=$PSEUDOPIPE_HOME/dependencies/blast-2.2.13/bin/blastall
-export fastaExec=$PSEUDOPIPE_HOME/dependencies/fasta-35.1.5/tfasty35
-export pythonExec=python2
-```
+| Tool | Where to get it |
+|---|---|
+| BLAST 2.2.13 | NCBI's legacy archive, <https://ftp.ncbi.nlm.nih.gov/blast/executables/legacy.NOTSUPPORTED/2.2.13/> (`blast-2.2.13-x64-linux.tar.gz`) |
+| FASTA 35.1.5 | <https://fasta.bioch.virginia.edu/wrpearson/fasta/fasta33-35/fasta-35.1.5.tar.gz>; build `tfasty35` with `make -f Makefile.linux tfasty35` |
 
-If `python2` is not on your `PATH`, point `pythonExec` at your interpreter, or
-put a `python2` shim ahead of it.
+Note that FASTA 35 is 2007-era C: on a current compiler it needs
+`-std=gnu17 -Wno-implicit-function-declaration -Wno-implicit-int`, otherwise
+K&R-style declarations fail under C23. `PseudoPipe_conda_v2.1/recipe-fasta35/`
+packages exactly this build if you would rather let conda do it.
+
+`bin/env.sh` finds the three tools either way: it prefers a `dependencies/` tree
+placed beside this directory (laid out as `dependencies/blast-2.2.13/bin/` and
+`dependencies/fasta-35.1.5/`), and otherwise takes them from `PATH`.
+
+The scripts find their interpreter through `#!/usr/bin/env python2`, so a
+`python2` on `PATH` is all that is needed -- no shim is required. If your
+interpreter is named something else, point `pythonExec` at it in `bin/env.sh`.
 
 ## Annotation input
 
@@ -106,8 +117,8 @@ The steps match legacy PseudoPipe's protocol, kept here as
 [PseudoPipe1.0/README.md](../PseudoPipe1.0/README.md). Follow those, with two
 differences:
 
-- source `bin/env.sh` from this tree, which already points at the bundled
-  BLAST and FASTA rather than paths you must fill in
+- source `bin/env.sh` from this tree, which resolves BLAST and FASTA for you
+  rather than leaving paths to fill in
 - invoke the pipeline with `python2`
 
 To compare against another tree, run both from the *same* processed BLAST hits,

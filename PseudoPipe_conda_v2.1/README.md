@@ -59,8 +59,22 @@ Each should print a path or a version banner.
 
 ### Building from the recipe instead
 
-To build locally rather than install from the channel -- for development, or to
-publish a new version -- see [DEPLOYING.md](DEPLOYING.md).
+To build locally rather than install from the channel:
+
+```bash
+conda install -n base -c conda-forge conda-build
+cd PseudoPipe_conda_v2.1
+conda build recipe-fasta35/ --override-channels -c conda-forge \
+    --output-folder build-out
+conda build recipe/ --override-channels \
+    -c file://$PWD/build-out -c conda-forge -c bioconda \
+    --output-folder build-out
+```
+
+`fasta35` must be built first -- `pseudopipe` depends on it, and bioconda's
+`fasta3` is the 36.x series, a different aligner version. `--override-channels`
+matters: with `defaults` also in the base configuration the solve can take over
+an hour.
 
 ## Annotation input: a GTF/GFF3 file, or the Ensembl MySQL tables
 
@@ -124,6 +138,11 @@ source $CONDA_PREFIX/share/pseudopipe/bin/env.sh \
 
 A conda install puts the pipeline under `$CONDA_PREFIX/share/pseudopipe/`; that
 is where `env.sh` lives. Do not rely on `source env.sh` finding it on `PATH`.
+
+Sourcing it exports `$PSEUDOPIPE_HOME`, which later steps use and which resolves
+to that same `$CONDA_PREFIX/share/pseudopipe` directory. The entry points
+(`ppipe`, `processEnsemblFiles`, `genPgeneResult`, ...) are thin wrappers in
+`$CONDA_PREFIX/bin` and are on `PATH` as soon as the environment is active.
 Test that the environment is correctly sourced using: 
 ```
 echo ${outputDir}

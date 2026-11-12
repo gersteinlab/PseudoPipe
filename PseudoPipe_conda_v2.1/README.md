@@ -17,123 +17,50 @@ For more information visit http://www.pseudogene.org/pseudopipe/ and https://www
 
 ## Installation
 
-If you already have conda and are comfortable
-building packages locally, skip to [Step C](#step-c-build-the-pseudopipe-conda-package).
-
-
-
-### Step A. Install conda (skip if you already have it)
-
-Check whether you already have conda:
-
 ```bash
-conda --version
+conda install -c gersteinlab -c conda-forge -c bioconda pseudopipe
 ```
 
-If that prints a version number (e.g. `conda 24.x.x`), skip to Step B.
+That is the whole installation. BLAST+ 2.16, `tfasty35`, bedtools and the
+Python dependencies are resolved as conda packages -- nothing is compiled by
+hand.
 
-If instead you see `conda: command not found`, install
-[Miniconda](https://www.anaconda.com/docs/getting-started/miniconda/main)
-(a small, minimal installer for conda):
+If you do not have conda, install
+[Miniconda](https://www.anaconda.com/docs/getting-started/miniconda/main) first:
 
 ```bash
-curl -O https://repo.anaconda.com/miniconda3/latest/Miniconda3-latest-Linux-x86_64.sh
-
+curl -O https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
 bash Miniconda3-latest-Linux-x86_64.sh
-
 source ~/.bashrc
 ```
 
-Confirm it worked:
+On an HPC cluster conda is often already provided -- try `module avail conda`
+or `module load miniconda` before installing your own.
+
+It is usually worth installing into a dedicated environment:
 
 ```bash
-conda --version
-```
-
-If you're on an HPC cluster, conda may already be provided as a module instead
--- try `module avail conda` or `module load miniconda` before installing your
-own copy.
-
-### Step B. Get the PseudoPipe source code and conda-build
-
-Clone the repository (this downloads the code to a new `PseudoPipe` folder in
-your current directory):
-
-TODO 
-```bash
-git clone https://github.com/yuxi229/PseudoPipe.git
-cd PseudoPipe
-```
-
-`conda build` isn't installed by default, so install it once into your `base`
-conda environment:
-
-```bash
-conda install -n base -c conda-forge conda-build -y
-```
-
-### Step C. Build the PseudoPipe conda package
-
-From inside the cloned `PseudoPipe` directory, build the package from its
-recipe (the `recipe/` folder you just downloaded with the repo):
-
-```bash
-conda build recipe/
-```
-
-### Step D. Create an environment and install PseudoPipe into it
-
-Create a new, empty conda environment (naming it `pseudopipe` here, but any
-name works) and install the package you just built into it in one step:
-
-```bash
-conda create -n pseudopipe -c local -c conda-forge -c bioconda pseudopipe -y
-```
-
-Activate the environment (**you'll need to run this `conda activate` command
-in every new terminal session** before using PseudoPipe):
-
-```bash
+conda create -n pseudopipe -c gersteinlab -c conda-forge -c bioconda pseudopipe
 conda activate pseudopipe
 ```
 
-Your terminal prompt should now start with `(pseudopipe)`. Confirm the install
-worked:
+**You must activate the environment in every new shell** before running any
+step below.
+
+### Check the install
 
 ```bash
-which downloadEnsemblData
-python -c "import sys; print(sys.version)"
-blastp -version
+which ppipe processEnsemblFiles genPgeneResult
+tblastn -version
+tfasty35 -h 2>&1 | head -2
 ```
 
-Each of those three commands should print a path or version number, not a
-"command not found" error.
+Each should print a path or a version banner.
 
-### Step E. Install TFASTY (manual step -- do not skip)
+### Building from the recipe instead
 
-TFASTY (part of the FASTA suite) has no conda package, so it must be compiled
-by hand and placed inside the environment you just created:
-
-1. Download the FASTA 35.1.5 source from the
-   [FASTA download page](https://fasta.bioch.virginia.edu/wrpearson/fasta/fasta33-35/).
-2. Extract it and compile (follow the FASTA package's own build instructions,
-   e.g. `make -f ../make/Makefile.linux64 all` from inside its `src/`
-   directory -- exact make target names vary by FASTA release, check the
-   `README`/`INSTALL` file in the archive you downloaded).
-3. Copy the resulting `tfasty35` binary into your active conda environment's
-   `bin/` directory:
-
-   ```bash
-   cp tfasty35 "$CONDA_PREFIX/bin/tfasty35"
-   chmod +x "$CONDA_PREFIX/bin/tfasty35"
-   ```
-4. Confirm it's reachable:
-
-   ```bash
-   which tfasty35
-   ```
-
-
+To build locally rather than install from the channel -- for development, or to
+publish a new version -- see [DEPLOYING.md](DEPLOYING.md).
 
 ## Annotation input: a GTF/GFF3 file, or the Ensembl MySQL tables
 
@@ -167,11 +94,16 @@ If you followed the [Installation](#installation) section above, all of the
 requirements below are already satisfied -- this list is here as a quick
 reference/checklist.
 
-- Unix-like OS (tested on Ubuntu, bash shell)  
-- Python ≥ 3.9
-- BLAST+ == 2.16.0 exactly (Download at [NCBI BLAST download page](https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/)). The conda package pins this version, and the package build hardcodes the `ncbi-blast-2.16.0+` directory name -- installing a different BLAST+ version will break path resolution.
-- FASTA 35.1.5 (Download at [FASTA download page](https://fasta.bioch.virginia.edu/wrpearson/fasta/fasta33-35/)). TFASTY has no conda package, so after installing PseudoPipe you must compile `tfasty35` yourself and copy the binary to `$CONDA_PREFIX/bin/tfasty35`. If this step is skipped, the alignment stage fails silently (no error, just empty/degraded pseudogene calls), so don't skip it.
-- PseudoPipe, installed via conda. Activate the environment (`conda activate <env-name>`) before running any step below -- everything from here on assumes an active conda environment.
+- Unix-like OS (tested on Ubuntu, bash shell)
+- Python ≥ 3.9 — conda dependency
+- BLAST+ 2.16.x, for `tblastn` and `makeblastdb` — conda dependency (`blast 2.16.*`)
+- `tfasty35` from FASTA 35.1.5 — conda dependency (`fasta35`). Note this is
+  deliberately **not** bioconda's `fasta3`, which is the 36.x series: a
+  different aligner version from the one PseudoPipe's results were produced with.
+- bedtools, numpy, matplotlib — conda dependencies, used by the optional QC and
+  plotting steps in Step 9
+- PseudoPipe itself. Activate the environment (`conda activate <env-name>`)
+  before running any step below — everything from here on assumes that.
 
 
 
@@ -184,10 +116,14 @@ mkdir -p ppipe_input/human ppipe_output/human
 
 Source the PseudoPipe environment.
 
-```bash 
+```bash
 # Usage: source env.sh [input_dir] [output_dir]
-source pathTo/PseudoPipe/bin/env.sh pathTo/ppipe_input/human pathTo/ppipe_output/human
+source $CONDA_PREFIX/share/pseudopipe/bin/env.sh \
+    "$(pwd)/ppipe_input/human" "$(pwd)/ppipe_output/human"
 ```
+
+A conda install puts the pipeline under `$CONDA_PREFIX/share/pseudopipe/`; that
+is where `env.sh` lives. Do not rely on `source env.sh` finding it on `PATH`.
 Test that the environment is correctly sourced using: 
 ```
 echo ${outputDir}

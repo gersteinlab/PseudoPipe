@@ -30,7 +30,12 @@ fi
 
 # Pseudopipe core configuration
 export PSEUDOPIPE_HOME=$(cd "$(dirname "${BASH_SOURCE[0]}")/../" && pwd)
-export PATH="${PSEUDOPIPE_HOME}/bin:${PSEUDOPIPE_HOME}/core:${PSEUDOPIPE_HOME}/ext:${PSEUDOPIPE_HOME}/dependencies/ncbi-blast-2.16.0+/bin:$PATH"
+export PATH="${PSEUDOPIPE_HOME}/bin:${PSEUDOPIPE_HOME}/core:${PSEUDOPIPE_HOME}/ext:$PATH"
+# A source install bundles its own tools under dependencies/; a conda install
+# gets them from the environment. Only prepend the bundled dir if it is there.
+if [ -d "${PSEUDOPIPE_HOME}/dependencies/ncbi-blast-2.16.0+/bin" ]; then
+    export PATH="${PSEUDOPIPE_HOME}/dependencies/ncbi-blast-2.16.0+/bin:$PATH"
+fi
 
 # Pseudopipe configuration
 export pseudopipe=${PSEUDOPIPE_HOME}/core/runScripts.py
@@ -47,11 +52,20 @@ export extractGffExLoc=${PSEUDOPIPE_HOME}/core/extractGffExonLocations.py
 # Python configuration
 export pythonExec=$(which python3)
 
-# Alignment tools configuration
-export PATH=${PSEUDOPIPE_HOME}/dependencies/ncbi-blast-2.16.0+/bin:$PATH
-export makeblastdb=${PSEUDOPIPE_HOME}/dependencies/ncbi-blast-2.16.0+/bin/makeblastdb
-export blastExec=${PSEUDOPIPE_HOME}/dependencies/ncbi-blast-2.16.0+/bin/tblastn
-export fastaExec=${PSEUDOPIPE_HOME}/dependencies/fasta-35.1.5/tfasty35
+# Alignment tools. Resolve each to the bundled copy when a source install
+# provides one, otherwise to whatever the environment supplies (conda install,
+# module load, system install). Falling back to the bare name rather than an
+# empty string means a missing tool fails with a readable "command not found"
+# instead of silently running nothing.
+_pp_resolve() {   # _pp_resolve <bundled path> <command name>
+    if [ -x "$1" ]; then printf '%s\n' "$1"
+    elif command -v "$2" >/dev/null 2>&1; then command -v "$2"
+    else printf '%s\n' "$2"
+    fi
+}
+export makeblastdb=$(_pp_resolve "${PSEUDOPIPE_HOME}/dependencies/ncbi-blast-2.16.0+/bin/makeblastdb" makeblastdb)
+export blastExec=$(_pp_resolve "${PSEUDOPIPE_HOME}/dependencies/ncbi-blast-2.16.0+/bin/tblastn" tblastn)
+export fastaExec=$(_pp_resolve "${PSEUDOPIPE_HOME}/dependencies/fasta-35.1.5/tfasty35" tfasty35)
 
 
 
@@ -59,7 +73,7 @@ export fastaExec=${PSEUDOPIPE_HOME}/dependencies/fasta-35.1.5/tfasty35
 export PP_STRAND=${PP_STRAND:-M}
 export BlastoutSortedTemplate=${outputDir}/blast/processed/%s_${PP_STRAND}_blastHits.sorted
 export ExonMaskFields='2 3'
-export FastaProgram=${PSEUDOPIPE_HOME}/dependencies/fasta-35.1.5/tfasty35
+export FastaProgram=$fastaExec
 
 # Executable scripts configuration
 export downloadEnsemblData=${PSEUDOPIPE_HOME}/bin/downloadEnsemblData.sh

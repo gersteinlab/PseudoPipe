@@ -1,51 +1,71 @@
+{% set version = "2.1" %}
+
 package:
   name: pseudopipe
-  version: "2.1"
+  version: {{ version }}
 
 source:
   path: ..
 
 build:
   number: 0
-  # FIXED: Correct syntax and add missing channels
-  channel_targets:
-    - conda-forge main
-    - bioconda main
-
-# ADD THIS: Specify where to find packages
-channels:
-  - conda-forge
-  - bioconda
-  - defaults
+  # Pure Python/shell: one build serves every platform. The architecture-specific
+  # pieces (blast, fasta35) are separate packages resolved per platform.
+  noarch: generic
+  script: bash ${RECIPE_DIR}/build.sh
 
 requirements:
-  host:
-    - python >=3.9
-    - pip
-  build:
-    - python >=3.9
-    - bash
-    - perl
-    - blast =2.16.0
   run:
     - python >=3.9
-    - bash           
-    - perl
-    - blast =2.16.0
-    - zlib
+    # tblastn and makeblastdb. Pinned: the pipeline's parameters and the
+    # published call sets were produced with 2.16.x.
+    - blast 2.16.*
+    # tfasty35. bioconda's fasta3 is 36.x, which is a different aligner version;
+    # this package supplies 35.1.5 to match the validated pipeline.
+    - fasta35 35.1.5.*
+    # bedtools: ext/ppipeExonIntercect.py shells out to `bedtools intersect`
+    - bedtools
+    # ext/plot_overlap.py
+    - numpy
+    - matplotlib-base
+
+test:
+  commands:
+    # entry points exist and are executable
+    - test -x "${PREFIX}/bin/ppipe"
+    - test -x "${PREFIX}/bin/processEnsemblFiles"
+    - test -x "${PREFIX}/bin/genPgeneResult"
+    # the package's own library is importable and the core stages parse
+    - python -c "import sys; sys.path.insert(0, '${PREFIX}/share/pseudopipe/ext'); import pp_utils"
+    - python -m py_compile ${PREFIX}/share/pseudopipe/core/*.py
+    - python -m py_compile ${PREFIX}/share/pseudopipe/ext/*.py
+    # external tools the pipeline actually invokes are present
+    - tblastn -version
+    - makeblastdb -version
+    - command -v tfasty35
+    - command -v bedtools
+    # env.sh resolves the tools rather than pointing at a bundled tree
+    - bash -c 'source ${PREFIX}/share/pseudopipe/bin/env.sh /tmp /tmp; test -n "$blastExec" && test -n "$fastaExec"'
 
 about:
-  home: https://github.com/yuxi229/PseudoPipe
-  license: MIT
-  license_family: MIT
+  home: https://github.com/gersteinlab/PseudoPipe
+  license: Apache-2.0
+  license_family: Apache
+  license_file: LICENSE
   summary: An automated pseudogene identification pipeline.
   description: |
-    PseudoPipe is a computational pipeline that automates the annotation of pseudogenes from genomic and proteomic data.
+    PseudoPipe identifies pseudogenes genome-wide by searching a masked genome
+    with annotated proteins (tblastn), then resolving, extending and classifying
+    the surviving hits into processed, duplicated and fragment pseudogenes.
+
+    After installing, source the environment before running any stage:
+
+      source $CONDA_PREFIX/share/pseudopipe/bin/env.sh <input_dir> <output_dir>
+
+    See the repository README for the full protocol.
+  doc_url: https://github.com/gersteinlab/PseudoPipe/blob/main/PseudoPipe_conda_v2.1/README.md
+  dev_url: https://github.com/gersteinlab/PseudoPipe
 
 extra:
-  # FIXED: channel-priority should be under build, not here
   recipe-maintainers:
-    - yuxi229
-  notes: |
-    This tool requires TFASTY from the FASTA suite, which is not included by default.
-    Please install manually from: https://fasta.bioch.virginia.edu/fasta_www2/fasta_list2.shtml
+    - gersteinlab

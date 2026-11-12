@@ -1,0 +1,46 @@
+{% set version = "35.1.5" %}
+
+package:
+  name: fasta35
+  version: {{ version }}
+
+source:
+  url: https://fasta.bioch.virginia.edu/wrpearson/fasta/fasta33-35/fasta-{{ version }}.tar.gz
+  sha256: 391876956b058ae2053d7d3576aa80402940d75736a5949b67e0decdd11ba72f
+
+build:
+  number: 0
+  script: bash ${RECIPE_DIR}/build.sh
+
+requirements:
+  build:
+    - {{ compiler('c') }}
+    - make
+
+test:
+  commands:
+    - command -v tfasty35
+    # tfasty35 exits non-zero when run with no arguments but prints its usage,
+    # so check the banner rather than the exit status
+    - tfasty35 -h 2>&1 | grep -qi 'TFASTY' || tfasty35 2>&1 | grep -qi 'usage'
+
+about:
+  home: https://fasta.bioch.virginia.edu/
+  license: Apache-2.0
+  license_family: Apache
+  license_file: COPYRIGHT
+  summary: TFASTY from the FASTA 35.1.5 sequence comparison suite.
+  description: |
+    tfasty35 from William R. Pearson's FASTA package, version 35.1.5.
+
+    Packaged separately because bioconda's `fasta3` provides the 36.x series.
+    PseudoPipe's published results were produced with tfasty35, and the two
+    series are different aligner versions, so the pipeline pins this one.
+
+    Note: tfasty seeds its shuffled-library statistics from the wall clock
+    (`irand(0)` -> `srandom(time(NULL))`), so borderline alignments can differ
+    between runs. This is upstream behaviour and is not patched here.
+
+extra:
+  recipe-maintainers:
+    - gersteinlab

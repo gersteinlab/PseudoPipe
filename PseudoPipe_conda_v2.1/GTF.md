@@ -34,56 +34,83 @@ The `genPseudoGtf.py` script is designed to take raw PseudoPipe outputs and cros
 * Map **GENCODE IDs** to known pseudogenes.
 * Produce a standardized **GTF version 2.2** file.
 
-During the comparison of GENCODE genes to PseudoPipe generated pseudogenes, we will consider not only the known GENCODE **pseudogenes** but also GENCODE **Long non-coding RNAs** (lncRNAs).
+Each PseudoPipe call is compared against the **pseudogene annotations** in the
+reference GTF. `parse_gencode` (in `ext/pp_utils.py`) keeps only records whose
+biotype ends in `pseudogene` -- `processed_pseudogene`, `unprocessed_pseudogene`,
+`polymorphic_pseudogene` and so on. Every other biotype, **lncRNAs included**, is
+discarded and can never contribute a match.
 
+Two further details of how the reference is built matter when interpreting the
+numbers:
 
-
-The script determines the relationship between a PseudoPipe hit ($P$) and a GENCODE gene ($G$) using the **Jaccard Index (Intersection over Union, or IoU)**.
+* Reference records are **transcripts** (`feature == "transcript"`), not genes, so
+  the IoU is computed against a transcript span. The `gene_id` reported on a match
+  is the parent gene of that transcript, with its version suffix stripped (`_PAR_Y`
+  is retained).
+* A candidate match must lie on the **same strand** as the PseudoPipe call.
 
 ### Calculating Overlap
 
-The formula used is:
+The relationship between a PseudoPipe call ($P$) and a reference pseudogene
+transcript ($G$) is measured with the **Jaccard Index (Intersection over Union,
+or IoU)**. Coordinates are inclusive, so for $P = [p_s, p_e]$ and $G = [g_s, g_e]$:
 
+$$L_n = \max\left(0,\; \min(p_e, g_e) - \max(p_s, g_s) + 1\right)$$
 
-$$IoU = \frac{\text{Intersection}(P, G)}{\text{Union}(P, G)}$$
+$$IoU = \frac{L_n}{L_p + L_g - L_n}$$
 
-### Status Definition
+### Levels Definition
 
-**pgene_status** is assigned as follows:
+**pseudopipe_support_level** is assigned as follows.
 
-If the PseudoPipe pseudogene overlaps with any GENCODE pseudogene (IoU > 0) then pgene_status is "Known". 
+`best_reference_match` scans every reference pseudogene transcript that overlaps
+the call on the same strand, scores each one, and keeps a single best match. The
+selection rule is **lowest level number first; ties at the same level are broken
+by the higher IoU**. If nothing overlaps, the call stays at level 5 with an IoU
+of 0.
 
-Otherwise, pgene_status is "Novel". 
-
-(Consequently, if the PseudoPipe pseudogene doesn't overlap with GENCODE pseudogenes but only overlaps with GENCODE lncRNAs, then pgene_status is "Novel".) 
-
-### Levels Definition 
-
-**pseudopipe_support_level** is assigned as follows:  
-
-The script uses a "Greedy Best Match" approach. It iterates through every overlapping GENCODE gene and considers the matching gene with the biggest overlap. **The "GENCODE gene" in question may be pseudogene or lncRNA.**
-
-For example, PseudoPipe gene may overlap with GENCODE gene A, with IoU of 0.7 and another gene B, with IoU of 0.9. The PseudoPipe gene will take the pseudopipe_support_level for gene B. 
-
-It keeps the gene that provides the lowest Level number.
-
+For example, a PseudoPipe call may overlap transcript A with IoU 0.70 and
+transcript B with IoU 0.90. Both fall in level 2, so the tie is broken on IoU and
+the call takes its level and `gene_id` from B.
 
 | Level   | Criteria | Description |
 | --- | --- | --- |
 | **1** | $IoU \ge 0.95$| **Very High Confidence:** Strong overlap |
-| **2** |  $IoU \ge 0.70$ | **High Confidence** |
-| **3** |  $IoU \ge 0.50$ | **Moderate Confidence:** Significant shared sequence. |
+| **2** |  $0.70 \le IoU < 0.95$ | **High Confidence** |
+| **3** |  $0.50 \le IoU < 0.70$ | **Moderate Confidence:** Significant shared sequence. |
 | **4** |  $0.10 \le IoU < 0.50$ | **Weak Overlap:** Potential different gene. |
-| **5** |  $IoU < 0.10$ or No Overlap | **Novel:** No meaningful link to GENCODE. |
+| **5** |  $IoU < 0.10$ or No Overlap | **Novel:** No meaningful link to the reference. |
 
+### Status Definition
+
+**pgene_status** is derived from the support level, not from the raw overlap:
+
+```python
+if best_lvl <= 3:
+    pgene_status = "Known"
+else:
+    pgene_status = "Novel"
+```
+
+A call is therefore **"Known" only when its best match reaches level 3 or better,
+that is $IoU \ge 0.50$**. Any call whose best match falls below that threshold is
+**"Novel"**, *even when it overlaps a reference pseudogene*. Partial overlap is
+not sufficient: on the GRCh38 / Ensembl 114 / GENCODE v48 run, 2,677 of the
+16,281 calls have $IoU > 0$ yet are reported as Novel, because their best match
+is level 4 or 5.
+
+Consequently, a call that overlaps no reference pseudogene -- for instance one
+that overlaps only a GENCODE lncRNA -- is always "Novel", since non-pseudogene
+biotypes are excluded from the reference.
 
 ### ID Assignment Rules
 
-**gene_id** is also assigned as follows: 
+**gene_id** follows the same level 3 cut-off.
 
-It inherits the Gene ID of its closest GENCODE gene if  pseudopipe_support_level is 1,2,3 (If there's enough overlap between the genes). 
-
-Otherwise it will take its internal PseudoPipe ID generated by *genPseudoIds*. 
+A call inherits the Ensembl gene ID of its best reference match when
+`pseudopipe_support_level` is 1, 2 or 3. Otherwise it takes the internal
+PseudoPipe ID generated by *genPseudoIds*. `best_reference_match` enforces this
+directly: it returns no gene ID at all unless the level is 3 or better.
 
 |`pseudopipe_support_level` | `gene_id`  | `pgene_status` |
 | --- | --- | --- |

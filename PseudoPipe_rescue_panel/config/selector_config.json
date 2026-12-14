@@ -1,0 +1,56 @@
+{
+  "_what": "AGENT-3-GW (RUN 2, 2026-09-15): the chr1-shipped PRIMARY configuration, FROZEN before any genome-wide scoring. Every prediction-side sbatch script reads its parameters from THIS file; nothing below may change after the first chr11/14/X job is submitted. Source of every value: reparent_v2/agent3_predict/AGENT3_REPORT.md section 17 and README.md lines 54-71 (the shipped commands).",
+  "_frozen_at": "2026-09-15 (written before submitting any GeneWise job; see AGENT3_GW_REPORT.md section 1 and logs/_jobids.txt for the submission timestamps)",
+  "locus_definition": {
+    "locus_span": "merged_blind",
+    "merge_gap": 1000,
+    "source": "01_generate_candidates.py:132-145 (v2); the seed is the representative candidate interval, grown on COORDINATES ALONE over every candidate row on the chromosome (never locus_id)"
+  },
+  "candidate_generation": {
+    "flank": 1000,
+    "topn": 15,
+    "always_add_incumbent_gene": true,
+    "query_roles": ["longest", "besthit", "incumbent (incumbent gene only)"],
+    "source": "01_generate_candidates.py (v2) -- reparent_v2 README.md:56-58"
+  },
+  "second_seed_source": {
+    "file": "data/pseudopipe_output/ppipe_exons_hits.bed",
+    "topn_blast": 15,
+    "flank": 1000,
+    "source": "01b_add_blast_source.py (v2) -- reparent_v2 README.md:59-61"
+  },
+  "homology": {
+    "tool": "ssearch36 -m 8 -E 10000 -d 0 -T 1 (cwd + relative paths)",
+    "fam_evalue": 0.001,
+    "source": "02b_family_homology.py:67-69 (v2); 03_select.py:130-133 (v2)"
+  },
+  "genewise": {
+    "flags": "-init local -subs 1e-03 -indel 1e-03 -nosplice_gtag -both -pep -sum -quiet",
+    "window_rule": "fixed",
+    "pad": 2000,
+    "max_window_bp": 35001,
+    "robust_pep_retry": true,
+    "timeout_s": 900,
+    "source": "a3lib.py:263-289,299-369 (v2); 02_score_genewise.py (v2); reparent_v2 README.md:64"
+  },
+  "selection": {
+    "rule": "bits",
+    "gate": "anyfam2",
+    "margin": 0,
+    "fam_override_ratio": 2.0,
+    "sig_floor_bits": 25.0,
+    "fallback": "incumbent",
+    "source": "03_select.py:69-76,130-137 (v2); reparent_v2 README.md:68-69"
+  },
+  "stability_window_for_triage_only": {
+    "pad": 500,
+    "source": "reparent_v2 README.md:70-71, 81-83 (06_triage --selection-alt = pad500)"
+  },
+  "evaluation_side_parameters_not_prediction": {
+    "triage_decisive_bits": 20.0,
+    "triage_min_fpl": 0.5,
+    "source": "06_triage.py:122-128 (v2)"
+  },
+  "tuning_chromosomes_in_sample": ["1"],
+  "held_out_chromosomes_out_of_sample": "every scope chromosome not in tuning_chromosomes_in_sample (scope.config CHROMOSOMES minus 1 = 11 14 X at OD-12 scope)"
+}

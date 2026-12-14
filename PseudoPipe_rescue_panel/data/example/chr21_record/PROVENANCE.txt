@@ -1,0 +1,11 @@
+# data/example/chr21_record -- the chr21 result of record (genome-wide run of 2026-09-23/29, configuration S1 + parent-CDS guard),
+# kept in the repository for reading: positives_table.tsv (the final per-object table: CALL and vetting flags for every folded object),
+# calls_A.tsv (the raw CALL table: Foldseek E, 3Di-TM, mean pLDDT), peptides_fold.fa (the peptides that were folded) and
+# poolD_gw.chr21.tsv (the low-identity candidates entering the rescue chain). The full 15-file record that genResults.sh --compare
+# joins against travels in the example bundle (expected_chr21/, installed under <inputDir>/data/example_chr21/). Original note:
+chromosome=21 results=/gpfs/gibbs/pi/gerstein/xy264/af_pgene/analysis/ws1_rescue_pilot/settings_lab/pilot_gw/results/chr21 phaseF_job=11118639 date=2026-09-23T23:12:31-04:00
+universe_md5=aeeed1a1855aac67e9c66a828309eed6 /gpfs/gibbs/pi/gerstein/xy264/af_pgene/analysis/ws1_rescue_pilot/settings_lab/pilot_gw/frontend_gw/results/poolD_gw.tsv
+frontend_pass_md5=12e503de5efdc699937f09982ba9e661 /gpfs/gibbs/pi/gerstein/xy264/af_pgene/analysis/ws1_rescue_pilot/settings_lab/pilot_gw/frontend_gw/results/frontend_pass_gw.tsv
+config_md5=8d45e675e543f2a0f5c5386ec40a90e2 register_md5=bd9df3e5c6658632d10756e955ad2923
+arm_A_a3m_reused=0 of 127 (sources: /gpfs/gibbs/pi/gerstein/xy264/af_pgene/analysis/ws1_rescue_pilot/settings_lab/ws2_denovo/results/arms/A/msa /gpfs/gibbs/pi/gerstein/xy264/af_pgene/analysis/ws1_rescue_pilot/settings_lab/ws2_denovo/results/arms/X/msa)
+refold_20260929 chunks=0,4,5,6,7 fold_array=11453980 foldseek=11453981 call=11453982 first_attempt_20260925 fold_array=11183185 (chunks 1,2,3 COMPLETED and kept; every other task FAILED in <= 3 s on the broken GPU 0 of r813u29n03, PCI 0000:31:00.0) foldseek=11183186 (reconcile failed) call=11183187 (cancelled); same w42 -> harness/12p_fold_prodparams.sbatch call, same msa_chunks; register revision 8; OBSERVATIONS O20-O21

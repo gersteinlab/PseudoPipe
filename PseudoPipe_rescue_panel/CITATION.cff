@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the PseudoPipe paper and this repository."
+title: "Pseudopipe_rescue_panel: sequence and structure rescue of marginal human pseudogenes"
+version: 1.0.0
+date-released: 2026-12-09
+license: Apache-2.0
+repository-code: "https://github.com/xyu67/Pseudopipe_rescue_panel"
+authors:
+  - name: "Gerstein Lab, Yale University"
+references:
+  - type: article
+    authors:
+      - family-names: Zhang
+        given-names: Zhaolei
+      - family-names: Carriero
+        given-names: Nicholas
+      - family-names: Zheng
+        given-names: Deyou
+      - family-names: Karro
+        given-names: John
+      - family-names: Harrison
+        given-names: Paul M.
+      - family-names: Gerstein
+        given-names: Mark
+    title: "PseudoPipe: an automated pseudogene identification pipeline"
+    journal: Bioinformatics
+    year: 2006
+    volume: 22
+    issue: 12
+    start: 1437
+    end: 1439
+    doi: 10.1093/bioinformatics/btl116

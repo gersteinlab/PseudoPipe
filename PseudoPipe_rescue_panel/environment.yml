@@ -1,0 +1,18 @@
+# conda environment of the Yale production runs (tool versions as run; conda-forge + bioconda)
+name: genomics_toolkit
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.11
+  - biopython=1.85
+  - tqdm=4.67
+  - numpy=2.1
+  - pandas=2.2
+  - mmseqs2=15.6f452
+  - fasta3=36.3.8
+  - wise2=2.4.1
+  - foldseek=9.427df8a
+  - bedtools=2.31.0
+  - samtools=1.18
+  - wget

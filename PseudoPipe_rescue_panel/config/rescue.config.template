@@ -1,0 +1,64 @@
+# Pseudopipe_rescue_panel rescue.config -- the configuration of the rescue run (the version of record, frozen 2026-09-22).
+# Rendered into <outputDir>/lane/rescue.config by `runRescuePanel.sh init`; every lane script reads its chromosome and paths
+# from THIS file (bash: `source rescue.config`; python: scripts/utils/config.py). PER-JOB CHROMOSOME FROM THE ENVIRONMENT:
+# export RESCUE_CHR=<N> before sourcing.
+# Numeric knobs are byte-identical to the run of record.
+
+source ${PPR_LANE}/scope.config
+: "${RESCUE_CHR:?RESCUE_CHR unset -- export RESCUE_CHR before sourcing}"
+
+RESCUE_VERSION=PPR1
+RESCUE_DATE=@DATE@
+
+# ---------------------------------------------------------------- scope (per job, from the environment)
+RESCUE_CHROMOSOMES="${RESCUE_CHR}"
+# RESCUE_ANCHORS: candidates to label in the reports ("<cand_id>:<name> ..."); empty in the package.
+RESCUE_ANCHORS=""
+
+# ---------------------------------------------------------------- lane layout (one results tree per chromosome)
+RESCUE_LANE=${PPR_LANE}
+RESCUE_SCRIPTS=${RESCUE_LANE}/scripts
+RESCUE_RESULTS=${RESCUE_LANE}/results/chr${RESCUE_CHR}
+RESCUE_LOGS=${RESCUE_LANE}/logs
+
+# ---------------------------------------------------------------- inputs (all READ-ONLY to the chain)
+RESCUE_FRONTEND=${RESCUE_LANE}/frontend
+RESCUE_UNIVERSE=${RESCUE_FRONTEND}/results/poolD.tsv
+RESCUE_SELECTOR_CONFIG=${PPR_HOME}/config/selector_config.json
+RESCUE_FRONTEND_PASS=${RESCUE_FRONTEND}/results/frontend_pass.tsv
+# the production comparator of the reports (REPORTING ONLY); the shipped stub is header-only -> every object reads not_in_panel
+RESCUE_PRODUCTION_PANEL=${PPR_HOME}/config/production_panel.stub.tsv
+RESCUE_RMSK_BED=${RESCUE_FRONTEND}/ref/rmsk.hg38.genome.bed
+RESCUE_KNOWN_OBJECT_BED=${FRONTEND_ANNOTATION_BEDS}/gw_pseudo_v48.bed
+RESCUE_FOLDREC_PY=${PPR_HOME}/core/rescue_evaluation/foldrec.py
+RESCUE_FOLDSEEK_DBS=${PPR_DATA}/data/foldseek_dbs
+RESCUE_CDS_CACHE=${RESCUE_FRONTEND}/ref
+# the PseudoPipe v1 TBLASTN hit table read by the selector's blast-source step (second seed source); the example ships a chr21 slice
+RESCUE_BLAST_BED=${PPR_DATA}/data/pseudopipe_output/ppipe_exons_hits.bed
+
+# ---------------------------------------------------------------- execution switches
+RESCUE_STOP_TIERS="A"
+RESCUE_MSA_CHAIN=ON
+
+# ---------------------------------------------------------------- frozen numeric knobs (verbatim)
+RESCUE_GATE_S=ON
+RESCUE_GATE_S_MIN_AA=30
+RESCUE_GATE_S_FRAC=0.5
+RESCUE_GATE_P=ON
+RESCUE_GATE_P_MIN_SWAPS=3
+RESCUE_GATE_P_MAX_IDENT=0.90
+RESCUE_OD18=ON
+RESCUE_OD18_MAX_IDENT=0.90
+RESCUE_BITS_MIN=25
+RESCUE_TIERA_MIN_AA=60
+RESCUE_TIERB_MIN_AA=30
+RESCUE_F16_MIN_AA=50
+RESCUE_PEP_MAX_AA=1400
+RESCUE_STOP_FACTOR=2.0
+
+# ---------------------------------------------------------------- SLURM (from config/cluster.env via bin/env.sh)
+RESCUE_GPU_PARTITION=${PPR_GPU_PARTITION}
+RESCUE_GPU_CONSTRAINT=${PPR_GPU_CONSTRAINT}
+RESCUE_FOLD_CHUNK=16
+RESCUE_FOLD_MAX_CONCURRENT=4
+# forecast keys RESCUE_FORECAST_TIER{A,B}_chr<N> are appended below by `prepare_rescue_run.py forecast` and registered by `prepare_rescue_run.py register --revise`

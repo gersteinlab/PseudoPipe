@@ -1,23 +1,23 @@
-# Pseudopipe_rescue_panel scope.config -- the lane's scope: chromosomes, run roots, references (frozen configuration of record).
-# Rendered into <outputDir>/lane/scope.config by `runRescuePanel.sh init` (only @CHROMOSOMES@ / @DATE@ are filled in);
-# every ${PPR_*} reference is expanded from the environment set by bin/env.sh (bash `source` and the lane's utils/config.py both do this).
-# Scientific keys (locus definition, patterns) are byte-identical to the run of record; path keys point at <inputDir>/<outputDir>.
+# Pseudopipe_rescue_panel scope.config -- the rescue run's scope: chromosomes, run roots, references (frozen configuration of record).
+# Rendered into <run folder>/output/rescue/scope.config by `runRescuePanel.sh init` (only @CHROMOSOMES@ / @DATE@ are filled in);
+# every ${Pseudopipe_rescue_*} reference is expanded from the environment set by bin/env.sh (bash `source` and the rescue folder's scripts/utils/config.py both do this).
+# Scientific keys (locus definition, patterns) are byte-identical to the run of record; path keys point at <run folder>/input and <run folder>/output.
 #
 # Format: bash-sourceable KEY=VALUE (no spaces around '='; ${VAR} references to keys defined ABOVE or to the environment).
-# Check:  python3 <lane>/scripts/prepare_rescue_run.py config --check   (validates this file and rescue.config; RESCUE_CHR must be exported)
+# Check:  python3 <rescue folder>/scripts/prepare_rescue_run.py config --check   (validates this file and rescue.config; RESCUE_CHR must be exported)
 
 SCOPE_VERSION=PPR1
 SCOPE_DATE=@DATE@
-SCOPE_NOTE="Pseudopipe_rescue_panel lane: chromosomes @CHROMOSOMES@"
+SCOPE_NOTE="Pseudopipe_rescue_panel rescue run: chromosomes @CHROMOSOMES@"
 
-PROJECT_ROOT=${PPR_DATA}
-WS=${PPR_HOME}
+PROJECT_ROOT=${Pseudopipe_rescue_INPUTS}
+WS=${Pseudopipe_rescue_HOME}
 
 # ---------------------------------------------------------------- chromosomes in scope (bare names: 21, X, ...)
 CHROMOSOMES="@CHROMOSOMES@"
 
 # ---------------------------------------------------------------- production run roots (= bin/runTfasty.sh output)
-RUN_ROOT_DEFAULT=${PPR_OUT}/tfasty
+RUN_ROOT_DEFAULT=${Pseudopipe_rescue_OUT}/tfasty
 RUN_CHR_DIR_PATTERN="{run_root}/chr{chrom}"
 RUN_PGENE_GFF_PATTERN="pgenes/{strand}/pgenes/{chrom}.sptrembl.all.gff"
 RUN_PEXON_GFF_PATTERN="pgenes/{strand}/pexons/{chrom}.pexon.gff"
@@ -27,13 +27,13 @@ RUN_EXTENDED_FA_PATTERN="pgenes/{strand}/gff/extended/{chrom}.extended.fa"
 FORBIDDEN_RUN_ROOTS=""
 
 # ---------------------------------------------------------------- annotation
-FRONTEND_ANNOTATION_BEDS=${PPR_DATA}/data/annotation_beds
-GENCODE_V48_GTF=${PPR_DATA}/data/reference/Human/gencode.v48.annotation.gtf
+FRONTEND_ANNOTATION_BEDS=${Pseudopipe_rescue_INPUTS}/annotation_beds
+GENCODE_V48_GTF=${Pseudopipe_rescue_INPUTS}/reference/Human/gencode.v48.annotation.gtf
 
 # ---------------------------------------------------------------- sequence references
-PROTEOME_FA=${PPR_DATA}/data/reference/Human/Homo_sapiens.GRCh38.pep.all.fa
-GENOME_CHR_FA_PATTERN=${PPR_DATA}/data/reference/Human/chromosomes/Homo_sapiens.GRCh38.dna.chromosome.{chrom}.fa
-MMSEQS_HITS_PATTERN=${PPR_OUT}/seed/output/chr{chrom}/chr{chrom}.mmseqs2.hits.tsv
+PROTEOME_FA=${Pseudopipe_rescue_INPUTS}/reference/Human/Homo_sapiens.GRCh38.pep.all.fa
+GENOME_CHR_FA_PATTERN=${Pseudopipe_rescue_INPUTS}/reference/Human/chromosomes/Homo_sapiens.GRCh38.dna.chromosome.{chrom}.fa
+MMSEQS_HITS_PATTERN=${Pseudopipe_rescue_OUT}/seed/output/chr{chrom}/chr{chrom}.mmseqs2.hits.tsv
 
 # ---------------------------------------------------------------- locus definition (frozen)
 MERGE_GAP=1000

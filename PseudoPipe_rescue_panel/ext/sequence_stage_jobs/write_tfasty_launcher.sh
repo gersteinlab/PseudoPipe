@@ -7,14 +7,14 @@
 #   CHR_LIST="21 X" LAUNCHER_DIR=<dir> [ORCH_PARTITION=..] [ARRAY_PARTITION=..] [TASK_TIME=01:00:00] [ORCH_TIME=04:00:00] \
 #     [SUFFIX=] bash write_tfasty_launcher.sh
 #   ORCH_PARTITION  partition of the launcher itself, the orchestrator that polls its arrays (default SBATCH_PARTITION, else day)
-#   ARRAY_PARTITION --slurm-partition of the TFASTY arrays (default PPR_ARRAY_PARTITION, else SBATCH_PARTITION, else scavenge)
+#   ARRAY_PARTITION --slurm-partition of the TFASTY arrays (default: ARRAY_PARTITION of config/cluster.env, else SBATCH_PARTITION, else scavenge)
 #   TASK_TIME       time limit of one TFASTY array task; ORCH_TIME: of the orchestrator (the titin region of chr2 needs
 #                   16:00:00 / 23:59:00; every other chromosome fits the defaults)
 #   SUFFIX          appended to the launcher's name, e.g. _rerun, so an earlier launcher stays as the record
-# Inputs (bin/env.sh): PPR_HOME, PPR_STAGES714 (genome_wide_runner.py), PPR_REF_DIR (proteins, genome, GENCODE GTF),
-#   PPR_SEED_OUT (the extended files written by stages_0_6.sbatch), PPR_TFASTY_OUT (output root; its logs/ and _no_blast/).
+# Inputs (bin/env.sh): Pseudopipe_rescue_HOME, Pseudopipe_rescue_STAGES714 (genome_wide_runner.py), Pseudopipe_rescue_REF_DIR (proteins, genome, GENCODE GTF),
+#   Pseudopipe_rescue_SEED_OUT (the extended files written by stages_0_6.sbatch), Pseudopipe_rescue_TFASTY_OUT (output root; its logs/ and _no_blast/).
 # Output: LAUNCHER_DIR/submit_recovered_chr<N><SUFFIX>.sh, executable, and one 'wrote ...' line per chromosome.
-# Each launcher copies the chromosome's extended files into PPR_TFASTY_OUT/chr<N>/ (a copy, not a link: the pipeline writes
+# Each launcher copies the chromosome's extended files into Pseudopipe_rescue_TFASTY_OUT/chr<N>/ (a copy, not a link: the pipeline writes
 # intermediates beside them) and runs genome_wide_runner.py from stage 7 with --skip-blast-score-filtering, chunks of 500,
 # at most 20 concurrent tasks, 1 CPU x 4G per array task; the orchestrator itself 4 CPU / 16G. The GTF argument and
 # --blast-dirs are required by the runner but never read from stage 7 on, so the GENCODE GTF and an empty directory stand
@@ -22,10 +22,10 @@
 # Exit codes: 1 when a required variable is unset; 0 otherwise.
 #===============================================================================
 set -euo pipefail
-: "${PPR_HOME:?source bin/env.sh first}"; : "${PPR_STAGES714:?}"; : "${PPR_REF_DIR:?}"; : "${PPR_TFASTY_OUT:?}"; : "${PPR_SEED_OUT:?}"
+: "${Pseudopipe_rescue_HOME:?source bin/env.sh first}"; : "${Pseudopipe_rescue_STAGES714:?}"; : "${Pseudopipe_rescue_REF_DIR:?}"; : "${Pseudopipe_rescue_TFASTY_OUT:?}"; : "${Pseudopipe_rescue_SEED_OUT:?}"
 : "${CHR_LIST:?space-separated chromosomes, e.g. '21 X'}"; : "${LAUNCHER_DIR:?directory that receives the launchers}"
 ORCH_PARTITION="${ORCH_PARTITION:-${SBATCH_PARTITION:-day}}"
-ARRAY_PARTITION="${ARRAY_PARTITION:-${PPR_ARRAY_PARTITION:-${SBATCH_PARTITION:-scavenge}}}"
+ARRAY_PARTITION="${ARRAY_PARTITION:-${ARRAY_PARTITION:-${SBATCH_PARTITION:-scavenge}}}"
 TASK_TIME="${TASK_TIME:-01:00:00}"
 ORCH_TIME="${ORCH_TIME:-04:00:00}"
 SUFFIX="${SUFFIX:-}"
@@ -38,8 +38,8 @@ cat > "${LAUNCHER_DIR}/submit_recovered_chr${CHR}${SUFFIX}.sh" <<EOF
 # protein_coding-only masking. Orchestrator on ${ORCH_PARTITION}; TFASTY arrays on ${ARRAY_PARTITION}.
 #===============================================================================
 #SBATCH --job-name=tfasty_chr${CHR}
-#SBATCH --output=${PPR_TFASTY_OUT}/logs/tfasty_chr${CHR}_%j.out
-#SBATCH --error=${PPR_TFASTY_OUT}/logs/tfasty_chr${CHR}_%j.err
+#SBATCH --output=${Pseudopipe_rescue_TFASTY_OUT}/logs/tfasty_chr${CHR}_%j.out
+#SBATCH --error=${Pseudopipe_rescue_TFASTY_OUT}/logs/tfasty_chr${CHR}_%j.err
 #SBATCH --time=${ORCH_TIME}
 #SBATCH --partition=${ORCH_PARTITION}
 #SBATCH --nodes=1
@@ -49,17 +49,17 @@ cat > "${LAUNCHER_DIR}/submit_recovered_chr${CHR}${SUFFIX}.sh" <<EOF
 
 set -e
 
-PROJECT_ROOT="${PPR_HOME}"
-PIPELINE_DIR="${PPR_STAGES714}"
+PROJECT_ROOT="${Pseudopipe_rescue_HOME}"
+PIPELINE_DIR="${Pseudopipe_rescue_STAGES714}"
 RUNNER="\${PIPELINE_DIR}/genome_wide_runner.py"
-GENOME_DIR="${PPR_REF_DIR}"
+GENOME_DIR="${Pseudopipe_rescue_REF_DIR}"
 PROTEIN_FA="\${GENOME_DIR}/Homo_sapiens.GRCh38.pep.all.fa"
 ENSEMBL_GTF="\${GENOME_DIR}/gencode.v48.annotation.gtf"
-BLAST_DIR="${PPR_TFASTY_OUT}/_no_blast"
+BLAST_DIR="${Pseudopipe_rescue_TFASTY_OUT}/_no_blast"
 
 CHR="${CHR}"
-MMSEQS2_SRC="${PPR_SEED_OUT}/downstream/evalue_1e-04_recovered"
-OUTPUT_DIR="${PPR_TFASTY_OUT}/chr\${CHR}"
+MMSEQS2_SRC="${Pseudopipe_rescue_SEED_OUT}/downstream/evalue_1e-04_recovered"
+OUTPUT_DIR="${Pseudopipe_rescue_TFASTY_OUT}/chr\${CHR}"
 
 CHUNK_SIZE=500
 MAX_CONCURRENT=20
@@ -87,9 +87,9 @@ for STRAND in plus minus; do
 done
 
 cd "\$PROJECT_ROOT"
-[ -n "\${PPR_ENV_SETUP:-}" ] && source "\$PPR_ENV_SETUP"
+[ -n "\${ENV_SETUP:-}" ] && source "\$ENV_SETUP"
 module load miniconda 2>/dev/null || true
-set +u; conda activate "\${CONDA_ENV:-genomics_toolkit}" 2>/dev/null || true; set -u
+set +u; conda activate "\${CONDA_ENV:-pseudopipe_rescue}" 2>/dev/null || true; set -u
 mkdir -p "\$BLAST_DIR"
 
 python3 "\$RUNNER" \\

@@ -1,16 +1,16 @@
-# outputs never live inside the package
+# run folders (by default runs/<name>/) and other outputs are never committed
 *.a3m
 *.pdb
 *.pyc
 __pycache__/
 config/cluster.env
 data/example_chr21_bundle/
-# run outputs, logs and release archives (a run writes into <outputDir>, never here)
+# run outputs, logs and release archives (a run writes into its run folder: input/, output/, results/)
 *.tar.gz
 *.log
 *.out
 *.err
 output/
 logs/
-lane/
+runs/
 tmp/

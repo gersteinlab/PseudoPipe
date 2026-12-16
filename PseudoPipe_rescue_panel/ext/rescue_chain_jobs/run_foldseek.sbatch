@@ -9,9 +9,9 @@
 # name for name -- on a failure it refolds the incomplete chunks through refold_missing.sh (at most RESCUE_FOLD_RETRY_MAX times) or
 # writes a STOP line; (3) searches the models against CATH50, PDB and AlphaFold-SwissProt (Foldseek, in that order) and merges the hit tables.
 # Runs on a compute node (Foldseek needs the memory). Submitted by run_msa.sbatch after the fold array (--dependency=afterany):
-#   sbatch --export=ALL,RESCUE_CONFIG=<cfg>,RESCUE_CHR=<N>[,RESCUE_FOLD_RETRY=k] -o results/chr<N>/structure/logs/foldrec_%j.log run_foldseek.sbatch
-# Inputs : results/chr<N>/structure/{pep/peptides_fold.fa, msa/*.a3m, fold_chunks/chunk_*/}; the Foldseek databases in RESCUE_FOLDSEEK_DBS
-#          (rescue.config; PPR_FOLDSEEK_DBS from bin/env.sh when the config has no such key).
+#   sbatch --export=ALL,RESCUE_CONFIG=<cfg>,RESCUE_CHR=<N>[,RESCUE_FOLD_RETRY=k] -o chr<N>/structure/logs/foldrec_%j.log run_foldseek.sbatch
+# Inputs : chr<N>/structure/{pep/peptides_fold.fa, msa/*.a3m, fold_chunks/chunk_*/}; the Foldseek databases in RESCUE_FOLDSEEK_DBS
+#          (rescue.config; Pseudopipe_rescue_FOLDSEEK_DBS from bin/env.sh when the config has no such key).
 # Outputs: structure/fold/ (links), structure/logs/reconcile.txt, structure/foldrec/{query/, query_manifest.txt, hits_CATH50.tsv,
 #          hits_PDB.tsv, hits_SwissProt.tsv, foldrec_hits.tsv}; on a refold one line each in logs/_jobids.txt and logs/PROGRESS.md.
 # Exit   : 0 done; 1 when the models do not reconcile (after a submitted refold chain, or with a **STOP** line in logs/PROGRESS.md),
@@ -55,13 +55,13 @@ if [ "$RC" -ne 0 ]; then
 fi
 # Foldseek fold recognition. Absolute paths: the query dir is populated with symlinks, and links to a relative model dir would resolve
 # against the query dir ("No structures found in given input").
-DBDIR="${RESCUE_FOLDSEEK_DBS:-${PPR_FOLDSEEK_DBS:?PPR_FOLDSEEK_DBS unset -- source bin/env.sh}}"
+DBDIR="${RESCUE_FOLDSEEK_DBS:-${Pseudopipe_rescue_FOLDSEEK_DBS:?Pseudopipe_rescue_FOLDSEEK_DBS unset -- source bin/env.sh}}"
 FOLDDIR=$(readlink -f "$W/fold")
 OUTDIR=$(readlink -f -m "$W/foldrec")
 QUERY_DIR=$OUTDIR/query
 TMP=$OUTDIR/_tmp_search
 mkdir -p "$OUTDIR" "$QUERY_DIR" "$TMP"
-set +u; [ -n "${PPR_ENV_SETUP:-}" ] && source "$PPR_ENV_SETUP"; module load miniconda 2>/dev/null || true; conda activate "${CONDA_ENV:-genomics_toolkit}"; set -u
+set +u; [ -n "${ENV_SETUP:-}" ] && source "$ENV_SETUP"; module load miniconda 2>/dev/null || true; conda activate "${CONDA_ENV:-pseudopipe_rescue}"; set -u
 THREADS=${SLURM_CPUS_PER_TASK:-8}
 # query dir: one rank_001 model per jobname, named exactly {jobname}.pdb so the Foldseek `query` column is the jobname (joins peptide_metrics.tsv)
 rm -f "$QUERY_DIR"/*.pdb            # scoped to this chromosome's own query dir

@@ -7,7 +7,7 @@ run_tfasty36, tfasty_features, ident_F_from_pair, od18_rule   -- the production 
 
 FASTA36 statistics are made deterministic with `-z 3` (Altschul-Gish parameters): the installed FASTA36 36.3.8g estimates the
 statistics of libraries under 500 sequences from clock-seeded shuffles, so E-values and bit scores of the legacy calls differed
-between identical runs.  PPR_FASTA_STATS overrides the flags (empty = the legacy shuffled statistics).
+between identical runs.  FASTA_STATS overrides the flags (empty = the legacy shuffled statistics).
 """
 import os
 import re
@@ -15,7 +15,7 @@ import subprocess
 import sys
 import tempfile
 
-FASTA_STATS = os.environ["PPR_FASTA_STATS"].split() if "PPR_FASTA_STATS" in os.environ else ["-z", "3"]
+FASTA_STATS = os.environ["FASTA_STATS"].split() if "FASTA_STATS" in os.environ else ["-z", "3"]
 
 # ------------------------------------------------------------------ Biopython identity (Gate P)
 _AL = None
@@ -149,11 +149,11 @@ def _stage_modules():
     """The production TFASTY parser and the frozen ident_F estimator live with the sequence stage (stages 7-14)."""
     global _STAGE
     if _STAGE is None:
-        d = os.environ.get("PPR_STAGES714_MODULES")
-        if not d and os.environ.get("PPR_HOME"):
-            d = os.path.join(os.environ["PPR_HOME"], "core", "sequence_alignment", "tfasty_stages_7_14", "modules")
+        d = os.environ.get("Pseudopipe_rescue_STAGES714_MODULES")
+        if not d and os.environ.get("Pseudopipe_rescue_HOME"):
+            d = os.path.join(os.environ["Pseudopipe_rescue_HOME"], "core", "sequence_alignment", "tfasty_stages_7_14", "modules")
         if not d or not os.path.isdir(d):
-            raise SystemExit("[align] set PPR_STAGES714_MODULES (or PPR_HOME) to the tfasty_stages_7_14/modules directory")
+            raise SystemExit("[align] set Pseudopipe_rescue_STAGES714_MODULES (or Pseudopipe_rescue_HOME) to the tfasty_stages_7_14/modules directory")
         if d not in sys.path:
             sys.path.insert(0, d)
         from cleanup_fasta1 import FastaCleanup1

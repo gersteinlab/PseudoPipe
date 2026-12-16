@@ -8,16 +8,16 @@
 # RESCUE_CHROMOSOMES[i]): the six select_templates.py steps candidates -> blast-source -> homology -> genewise -> select -> cap-binding,
 # every parameter read from the frozen selector configuration (RESCUE_SELECTOR_CONFIG in rescue.config).
 # Invocation (bin/runRescuePanel.sh chain does this):
-#   sbatch --array=0 --export=ALL,RESCUE_CONFIG=<lane>/rescue.config,RESCUE_CHR=<N> -o logs/select_chr<N>_%A_%a.log select_templates.sbatch
-# Inputs : results/chr<N>/selector_inputs_<N>.tsv (+ the MMseqs2 and TBLASTN hit tables, proteome and genome named in rescue.config and the
+#   sbatch --array=0 --export=ALL,RESCUE_CONFIG=<rescue folder>/rescue.config,RESCUE_CHR=<N> -o logs/select_chr<N>_%A_%a.log select_templates.sbatch
+# Inputs : chr<N>/selector_inputs_<N>.tsv (+ the MMseqs2 and TBLASTN hit tables, proteome and genome named in rescue.config and the
 #          scope.config it sources); WISECONFIGDIR (config/cluster.env via bin/env.sh, carried into the job by --export=ALL).
-# Outputs: results/chr<N>/selector/results/ (candidates, mm+blast, homology, genewise + .pep.fa, selection, cap-binding); one line in logs/PROGRESS.md.
+# Outputs: chr<N>/selector/results/ (candidates, mm+blast, homology, genewise + .pep.fa, selection, cap-binding); one line in logs/PROGRESS.md.
 # Exit   : 0 done; 1 when RESCUE_CHROMOSOMES is empty, the array index is beyond it, the frozen pad is not 2000, or a step fails.
 set -eo pipefail
-source "${RESCUE_CONFIG:?export RESCUE_CONFIG=<lane>/rescue.config}"
+source "${RESCUE_CONFIG:?export RESCUE_CONFIG=<rescue folder>/rescue.config}"
 cd "$RESCUE_LANE"
 SEL="python3 $RESCUE_SCRIPTS/select_templates.py"
-set +u; [ -n "${PPR_ENV_SETUP:-}" ] && source "$PPR_ENV_SETUP"; module load miniconda >/dev/null 2>&1 || true; conda activate "$CONDA_ENV"   # conda activate is not set -u clean
+set +u; [ -n "${ENV_SETUP:-}" ] && source "$ENV_SETUP"; module load miniconda >/dev/null 2>&1 || true; conda activate "$CONDA_ENV"   # conda activate is not set -u clean
 export WISECONFIGDIR="${WISECONFIGDIR:?WISECONFIGDIR unset -- source bin/env.sh (config/cluster.env)}"
 export TMPDIR="/tmp/rescue_select_${SLURM_JOB_ID:-$$}"; mkdir -p "$TMPDIR"
 W="${SLURM_CPUS_PER_TASK:-4}"

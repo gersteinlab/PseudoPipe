@@ -12,7 +12,7 @@
 #            OUT/flags_all/<set>.candids.txt (the same for every candidate; reporting only); any_pseudo = union of
 #            the five pseudogene sets, cds_overlap kept apart
 # rmsk OUT         LREF/rmsk.hg38.genome.bed, the genome-wide RepeatMasker BED6 (chrom start end class|family|name . strand;
-#                  chr1-22/X/Y/M, sorted): a symlink to the pre-built copy under $PPR_DATA/data/reference/rmsk/ when
+#                  chr1-22/X/Y/M, sorted): a symlink to the pre-built copy under $Pseudopipe_rescue_INPUTS/reference/rmsk/ when
 #                  present, else built from rmsk.txt.gz (copied from there or downloaded from UCSC)
 # filter OUT       repeat coverage per candidate, then three filters in order: not in v1 (column 19 in_v1==0),
 #                  RepeatMasker coverage < 0.5 (repeat_clean==1), no protein-coding CDS overlap (column 26 cds_overlap==0).
@@ -21,17 +21,17 @@
 #     writes OUT/_repeat_coverage.tsv (cand_id, fraction covered by repeats), OUT/frontend_pass.tsv (the surviving
 #            rescue_candidates rows + repeat_overlap_frac repeat_clean), OUT/frontend_funnel.tsv (stage filter count)
 # poold OUT        pool D = frontend_pass.tsv rows with identity (column 9) < 0.70 -> OUT/poolD.tsv
-# Paths come from bin/env.sh (PPR_DATA = input root, required by corroborate; PPR_REF_DIR and PPR_ANNOTATION_BEDS default to
-# their places under it); LREF is the lane's frontend/ref next to this scripts/ folder. bedtools is taken from PATH,
-# else from the conda env $CONDA_ENV (default genomics_toolkit).
+# Paths come from bin/env.sh (Pseudopipe_rescue_INPUTS = the run folder's input/, required by corroborate; Pseudopipe_rescue_REF_DIR and Pseudopipe_rescue_ANNOTATION_BEDS default to
+# their places under it); LREF is the rescue folder's frontend/ref next to this scripts/ folder. bedtools is taken from PATH,
+# else from the conda env $CONDA_ENV (default pseudopipe_rescue).
 # Exit 1 on a missing input ("ERROR: missing <file>" / "missing <bed>"), when bedtools is missing ("ERROR: bedtools not
-# available" from corroborate, "ERROR: bedtools not found (need genomics_toolkit)" from filter) and on a corrupt rmsk.txt.gz.
+# available" from corroborate, "ERROR: bedtools not found (need pseudopipe_rescue)" from filter) and on a corrupt rmsk.txt.gz.
 set -eo pipefail
 CMD=${1:?corroborate|rmsk|filter|poold}; OUT=${2:?out dir}
-ROOT=${PPR_DATA:-}
-REF=${PPR_REF_DIR:-$ROOT/data/reference/Human}
-V1=$ROOT/data/pseudopipe_output/YJ/Homo_sapiens.GRCh38.pgene.txt
-ANN=${PPR_ANNOTATION_BEDS:-$ROOT/data/annotation_beds}
+ROOT=${Pseudopipe_rescue_INPUTS:-}
+REF=${Pseudopipe_rescue_REF_DIR:-$ROOT/reference/Human}
+V1=$ROOT/pseudopipe/Homo_sapiens.GRCh38.pgene.txt
+ANN=${Pseudopipe_rescue_ANNOTATION_BEDS:-$ROOT/annotation_beds}
 LREF=$(dirname "$(dirname "$(readlink -f "$0")")")/ref
 flag () {  # $1 annotation bed  $2 label  $3 -a bed  $4 outdir  -> $4/$2.candids.txt = cand_ids of $3 overlapping $1
     bedtools intersect -u -a "$3" -b "$1" | cut -f4 | sort -u > "$4/$2.candids.txt"
@@ -42,9 +42,9 @@ count_per_chromosome () {  # $1 tsv with a header and chrom in column 2  $2 line
 }
 case $CMD in
 corroborate)
-    : "${PPR_DATA:?source bin/env.sh first}"
+    : "${Pseudopipe_rescue_INPUTS:?source bin/env.sh first}"
     mkdir -p "$OUT/flags_not_in_v1" "$OUT/flags_all" "$LREF"
-    if ! command -v bedtools >/dev/null 2>&1; then set +u; module load miniconda 2>/dev/null || true; [ -n "${PPR_ENV_SETUP:-}" ] && source "$PPR_ENV_SETUP"; conda activate "${CONDA_ENV:-genomics_toolkit}"; set -u; fi
+    if ! command -v bedtools >/dev/null 2>&1; then set +u; module load miniconda 2>/dev/null || true; [ -n "${ENV_SETUP:-}" ] && source "$ENV_SETUP"; conda activate "${CONDA_ENV:-pseudopipe_rescue}"; set -u; fi
     command -v bedtools >/dev/null || { echo "ERROR: bedtools not available"; exit 1; }
     echo "[corroborate] bedtools: $(bedtools --version)"
     awk -F'\t' 'NR>1 { s=$2-1; if(s<0)s=0; print "chr"$1"\t"s"\t"$3"\t"$5"\t.\t"$4 }' "$V1" | sort -k1,1 -k2,2n > "$OUT/v1_calls.bed"
@@ -75,7 +75,7 @@ corroborate)
     echo "[corroborate] DONE" ;;
 rmsk)
     GZ=$LREF/rmsk.txt.gz; BED=$LREF/rmsk.hg38.genome.bed
-    PRE=${PPR_DATA:-/nonexistent}/data/reference/rmsk     # pre-downloaded by downloadInputs.sh
+    PRE=${Pseudopipe_rescue_INPUTS:-/nonexistent}/reference/rmsk     # pre-downloaded by downloadInputs.sh
     mkdir -p "$LREF"
     if [ ! -s "$BED" ] && [ -s "$PRE/rmsk.hg38.genome.bed" ]; then ln -sfn "$(readlink -f "$PRE/rmsk.hg38.genome.bed")" "$BED"; echo "[rmsk] using the pre-built BED $PRE/rmsk.hg38.genome.bed"; fi
     if [ ! -s "$BED" ]; then
@@ -95,8 +95,8 @@ filter)
     [[ -s "$RESC" ]] || { echo "ERROR: missing $RESC" >&2; exit 1; }
     [[ -s "$CANDBED" ]] || { echo "ERROR: missing $CANDBED" >&2; exit 1; }
     [[ -s "$RMSK" ]] || { echo "ERROR: missing $RMSK" >&2; exit 1; }
-    if ! command -v bedtools >/dev/null 2>&1; then set +u; module load miniconda 2>/dev/null || true; [ -n "${PPR_ENV_SETUP:-}" ] && source "$PPR_ENV_SETUP"; conda activate "${CONDA_ENV:-genomics_toolkit}" 2>/dev/null || true; set -u; fi
-    command -v bedtools >/dev/null 2>&1 || { echo "ERROR: bedtools not found (need genomics_toolkit)" >&2; exit 1; }
+    if ! command -v bedtools >/dev/null 2>&1; then set +u; module load miniconda 2>/dev/null || true; [ -n "${ENV_SETUP:-}" ] && source "$ENV_SETUP"; conda activate "${CONDA_ENV:-pseudopipe_rescue}" 2>/dev/null || true; set -u; fi
+    command -v bedtools >/dev/null 2>&1 || { echo "ERROR: bedtools not found (need pseudopipe_rescue)" >&2; exit 1; }
     REPCOV="$OUT/_repeat_coverage.tsv"
     echo "[filter] computing repeat coverage for all $(wc -l < "$CANDBED") candidates (bedtools coverage vs rmsk) ..."
     sort -k1,1 -k2,2n "$CANDBED" > "$OUT/_cand.sorted.bed"

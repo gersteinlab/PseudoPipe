@@ -3,7 +3,7 @@
 read_tsv        skips leading '# ' comment lines (the `# cmd:` / `# OD-18 ...` provenance lines), csv.DictReader
 read_tsv_any    skips every line starting with '#' (the convention of the CALL step's inputs)
 read_tsv_crlf   read_tsv with '\\r' stripped from the values (tables written with CRLF), [] when the file is absent
-write_tsv       optional '# comment' first line, LF line ends, atomic (.tmp then os.replace)        -- every lane table
+write_tsv       optional '# comment' first line, LF line ends, atomic (.tmp then os.replace)        -- every rescue-folder table
 write_tsv_crlf  csv.DictWriter defaults (CRLF line ends), no comment, not atomic                   -- structure/calls.tsv (the CALL table)
 fnum            float(x) or a default
 """

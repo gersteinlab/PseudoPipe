@@ -3,7 +3,7 @@
 # peptides to fold).
 #   always : per-candidate timing (report.py timing, appended to logs/timing_chr<N>.log; never fatal)
 #   DONE   : the per-chromosome positives table (report.py positives: the vetting table that joins cds_guard.tsv; the GENCODE
-#            flags are reporting only) -> results/chr<N>/positives_table.tsv, logs/positives_chr<N>.log, and two PROGRESS.md
+#            flags are reporting only) -> chr<N>/positives_table.tsv, logs/positives_chr<N>.log, and two PROGRESS.md
 #            lines ('REPORTING done', 'DONE')
 # Exit: 0; 1 only when the positives table fails or is empty (a STOP line in PROGRESS.md).
 source "${RESCUE_CONFIG:?}"

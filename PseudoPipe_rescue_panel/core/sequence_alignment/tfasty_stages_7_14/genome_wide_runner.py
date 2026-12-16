@@ -78,7 +78,7 @@ class PipelineConfig:
     # SLURM job array settings (for parallel TFASTY stage)
     tfasty_chunk_size: int = 200           # Sequences per array task
     tfasty_max_concurrent: int = 50        # Max concurrent SLURM tasks (throttle)
-    slurm_partition: str = os.environ.get('PPR_ARRAY_PARTITION', 'pi_gerstein')   # SLURM partition for job arrays
+    slurm_partition: str = os.environ.get('ARRAY_PARTITION', 'pi_gerstein')   # SLURM partition for job arrays
     tfasty_time_limit: str = '02:00:00'    # Time limit per array task
     tfasty_mem_per_cpu: str = '5G'         # Memory per CPU (tunable for queue optimization)
     
@@ -539,7 +539,7 @@ def main():
                         help='Sequences per SLURM array task (default: 200)')
     parser.add_argument('--tfasty-max-concurrent', type=int, default=50,
                         help='Max concurrent SLURM array tasks (default: 50)')
-    parser.add_argument('--slurm-partition', default=os.environ.get('PPR_ARRAY_PARTITION', 'pi_gerstein'),
+    parser.add_argument('--slurm-partition', default=os.environ.get('ARRAY_PARTITION', 'pi_gerstein'),
                         help='SLURM partition for job arrays (default: pi_gerstein)')
     parser.add_argument('--tfasty-time-limit', default='02:00:00',
                         help='Time limit per array task (default: 02:00:00)')

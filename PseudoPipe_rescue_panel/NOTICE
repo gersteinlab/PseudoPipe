@@ -5,7 +5,7 @@ Licensed under the Apache License, Version 2.0 (the "License"), the licence of t
 PseudoPipe (https://github.com/gersteinlab/PseudoPipe); see LICENSE. You may not use the files in this
 repository except in compliance with the License.
 
-The data files in this repository -- data/controls/ (the PseudoPipe v1 call set of a collaborator's run) and
+The data files in this repository -- data/pseudopipe/ (the PseudoPipe v1 call set of a collaborator's run) and
 data/example/chr21_record/ (the production run's chr21 result of record) -- and the
 chr21 example bundle example_chr21.tar.gz published as a release asset (which carries the full chr21 record, expected_chr21/)
 are research data of the Gerstein Lab and are distributed under the same licence; see data/README.md for their provenance and the third-party inputs (Ensembl, GENCODE,

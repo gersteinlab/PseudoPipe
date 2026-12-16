@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Annotation BEDs for the front end, the report tables and the sequence-rescue panel, built from the genome-wide GTFs that
-# downloadInputs.sh fetched (bin/processInputs.sh runs this). Writes into $PPR_ANNOTATION_BEDS (the gw_*.bed names are the
+# downloadInputs.sh fetched (bin/processInputs.sh runs this). Writes into $Pseudopipe_rescue_ANNOTATION_BEDS (the gw_*.bed names are the
 # input names the front end and report.py read); existing files are reused.
 #   gw_pseudo_v48.bed / gw_cds.bed / gw_allgenes.bed  : from gencode.v48.annotation.gtf (REQUIRED)
 #   gw_pseudo_v27.bed / gw_pseudo_v43.bed / gw_pseudo_ensembl.bed : report-only labels; when the GTF is absent an EMPTY
 #   bed is written with a warning so the front end can run (the labels gencode_v27 / gencode_v43 / ensembl114 are then 0)
 set -eo pipefail
-REF=${PPR_REF_DIR:?source bin/env.sh first}
-ANN=${PPR_ANNOTATION_BEDS:?source bin/env.sh first}
+REF=${Pseudopipe_rescue_REF_DIR:?source bin/env.sh first}
+ANN=${Pseudopipe_rescue_ANNOTATION_BEDS:?source bin/env.sh first}
 mkdir -p "$ANN"
 gencode_pseudogene_bed () {  # $1 gtf  $2 out  (chr-prefixed already)
     [ -s "$2" ] && { echo "[ann] reuse $2"; return; }

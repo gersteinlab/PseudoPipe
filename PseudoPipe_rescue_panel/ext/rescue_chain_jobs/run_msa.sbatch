@@ -20,9 +20,9 @@
 #     per chunk) and the three jobs are submitted: run_alphafold.sbatch as an array 0-<last>%RESCUE_FOLD_MAX_CONCURRENT on
 #     RESCUE_GPU_PARTITION (RESCUE_GPU_CONSTRAINT when set), run_foldseek.sbatch afterany the array, assign_structure_calls.sbatch afterok the Foldseek job.
 # Invocation (by filter_peptides_for_folding.sbatch):
-#   sbatch --job-name=rescue_msa --dependency=singleton --export=ALL,RESCUE_CONFIG=<lane>/rescue.config,RESCUE_CHR=<N> \
+#   sbatch --job-name=rescue_msa --dependency=singleton --export=ALL,RESCUE_CONFIG=<rescue folder>/rescue.config,RESCUE_CHR=<N> \
 #          -o logs/msa_chr<N>_%j.log scripts/run_msa.sbatch
-# Inputs : results/chr<N>/structure/pep/peptides_fold.fa (one record per distinct peptide; the record id is the ColabFold jobname)
+# Inputs : chr<N>/structure/pep/peptides_fold.fa (one record per distinct peptide; the record id is the ColabFold jobname)
 # Outputs: structure/msa/<jobname>.a3m, structure/msa_chunks/chunk_<i>/ (symlinks), structure/fold_chunks/ (created for the
 #          array), structure/logs/msa.log (the resume loop's log), lines in logs/_jobids.txt and logs/PROGRESS.md
 # Exit   : 0 when the chain is submitted (or the chromosome has no peptides); 1 when a stale a3m is found, when msa_chunks already
@@ -34,7 +34,7 @@ W="$RESCUE_RESULTS/structure"
 FA="$W/pep/peptides_fold.fa"
 CH="chr${RESCUE_CHR}"
 mkdir -p "$W/msa" "$W/logs"
-set +u; [ -n "${PPR_ENV_SETUP:-}" ] && source "$PPR_ENV_SETUP"; module load miniconda >/dev/null 2>&1 || true; conda activate "$CONDA_ENV"
+set +u; [ -n "${ENV_SETUP:-}" ] && source "$ENV_SETUP"; module load miniconda >/dev/null 2>&1 || true; conda activate "$CONDA_ENV"
 NEXP=$(grep -c '^>' "$FA" || true)
 echo "[msa:$CH] job=$SLURM_JOB_ID host=$(hostname) fasta=$FA records=$NEXP start=$(date -Is)"
 echo "- $(date -Is) $CH MSA started (job $SLURM_JOB_ID, $NEXP peptides)" >> logs/PROGRESS.md

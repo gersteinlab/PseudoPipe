@@ -63,7 +63,7 @@ class FastaAlignStageParallel(BaseStage):
         # Configuration
         self.chunk_size = getattr(self.config, 'tfasty_chunk_size', 200)
         self.max_concurrent = getattr(self.config, 'tfasty_max_concurrent', 50)
-        self.slurm_partition = getattr(self.config, 'slurm_partition', os.environ.get('PPR_ARRAY_PARTITION', 'pi_gerstein'))
+        self.slurm_partition = getattr(self.config, 'slurm_partition', os.environ.get('ARRAY_PARTITION', 'pi_gerstein'))
         self.slurm_time = getattr(self.config, 'tfasty_time_limit', '02:00:00')
         self.slurm_mem_per_cpu = getattr(self.config, 'tfasty_mem_per_cpu', '5G')
         

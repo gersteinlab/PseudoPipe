@@ -2,7 +2,7 @@
 # kept in the repository for reading: positives_table.tsv (the final per-object table: CALL and vetting flags for every folded object),
 # calls_A.tsv (the raw CALL table: Foldseek E, 3Di-TM, mean pLDDT), peptides_fold.fa (the peptides that were folded) and
 # poolD_gw.chr21.tsv (the low-identity candidates entering the rescue chain). The full 15-file record that genResults.sh --compare
-# joins against travels in the example bundle (expected_chr21/, installed under <inputDir>/data/example_chr21/). Original note:
+# joins against travels in the example bundle (expected_chr21/, installed under <run folder>/input/example_chr21/). Original note:
 chromosome=21 results=/gpfs/gibbs/pi/gerstein/xy264/af_pgene/analysis/ws1_rescue_pilot/settings_lab/pilot_gw/results/chr21 phaseF_job=11118639 date=2026-09-23T23:12:31-04:00
 universe_md5=aeeed1a1855aac67e9c66a828309eed6 /gpfs/gibbs/pi/gerstein/xy264/af_pgene/analysis/ws1_rescue_pilot/settings_lab/pilot_gw/frontend_gw/results/poolD_gw.tsv
 frontend_pass_md5=12e503de5efdc699937f09982ba9e661 /gpfs/gibbs/pi/gerstein/xy264/af_pgene/analysis/ws1_rescue_pilot/settings_lab/pilot_gw/frontend_gw/results/frontend_pass_gw.tsv

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Acceptance comparison of a package run against the production chr21 record (expected_chr21/ of the example bundle, installed under <inputDir>/data/example_chr21/).
-    compare_to_record.py <lane> <expected_dir> <tag> <chr>        (bin/genResults.sh --compare)
-The record keeps the file names of the production lane; the run is read under the package's names (RUN_FILE below maps
+"""Acceptance comparison of a package run against the production chr21 record (expected_chr21/ of the example bundle, installed under <run folder>/input/example_chr21/).
+    compare_to_record.py <rescue folder> <expected_dir> <tag> <chr>   (bin/genResults.sh --compare)
+The record keeps the file names of the production run; the run is read under the package's names (RUN_FILE below maps
 record file -> run file, and the report lists both).
 Why the comparison is not byte-identity: TFASTY (FASTA36) estimates E-values from shuffled sequences with an unfixed seed, so
 an identical re-run reports different E-values for the same alignments (chr21, 2026-12-09: only 1.5 % identical; 5-95 % of
@@ -14,22 +14,22 @@ from stage 10 onward therefore drifts by a few percent between identical runs. T
             DISORDERED +-8, FOLDABLE_NO_HIT +-8, positives +-4 (scaled to the shared set), >= 75 % of the record's
             STRUCT_RESCUE objects positive, no record DISORDERED -> STRUCT_RESCUE at 3Di-TM >= 0.70.
 Joins use coordinates and (parent_ensp, full peptide sequence), never cand_id (renumbered per build) or jobnames.
-Writes <lane>/results/compare_<tag>_chr<N>.md; exit 0 = PASS (every EXACT and TOLERANCE check), advisory items never fail."""
+Writes <rescue folder>/results/compare_<tag>_chr<N>.md (= <run folder>/results/); exit 0 = PASS (every EXACT and TOLERANCE check), advisory items never fail."""
 import collections, csv, json, os, sys
 
 lane, exp, tag, ch = sys.argv[1:5]
-tfasty = os.environ.get("PPR_TFASTY_OUT", ""); seed = os.environ.get("PPR_SEED_OUT", "")
+tfasty = os.environ.get("Pseudopipe_rescue_TFASTY_OUT", ""); seed = os.environ.get("Pseudopipe_rescue_SEED_OUT", "")
 R, nfail, nadv = [], 0, 0
-# record file (expected_chr21/, production names) -> the run's file (relative to <lane>, package names); only the files compared
+# record file (expected_chr21/, production names) -> the run's file (relative to <rescue folder>, package names); only the files compared
 RUN_FILE = {
     f"frontend_pass_gw.chr{ch}.tsv": "frontend/results/frontend_pass.tsv",
     f"poolD_gw.chr{ch}.tsv": "frontend/results/poolD.tsv",
-    f"denovo_loci_{ch}.tsv": f"results/chr{ch}/loci_{ch}.tsv",
-    "phaseF_objects_run.tsv": f"results/chr{ch}/objects.tsv",
-    "od18_run.tsv": f"results/chr{ch}/cds_guard.tsv",
-    "peptides_fold.fa": f"results/chr{ch}/structure/pep/peptides_fold.fa",
-    "calls_A.tsv": f"results/chr{ch}/structure/calls.tsv",
-    "reconcile_A.txt": f"results/chr{ch}/structure/logs/reconcile.txt",
+    f"denovo_loci_{ch}.tsv": f"chr{ch}/loci_{ch}.tsv",
+    "phaseF_objects_run.tsv": f"chr{ch}/objects.tsv",
+    "od18_run.tsv": f"chr{ch}/cds_guard.tsv",
+    "peptides_fold.fa": f"chr{ch}/structure/pep/peptides_fold.fa",
+    "calls_A.tsv": f"chr{ch}/structure/calls.tsv",
+    "reconcile_A.txt": f"chr{ch}/structure/logs/reconcile.txt",
 }
 run_file = lambda record_name: f"{lane}/{RUN_FILE[record_name]}"
 
@@ -101,8 +101,8 @@ def finish():   # write the report and exit; also called early when the record i
         o.write("Stages 0-6 are compared exactly. From stage 10 onward TFASTY's shuffle-based E-values make identical runs differ by a few percent "
                 "(TFASTY's shuffled-sequence E-value statistics have no fixed seed), so those stages are compared within +-10 % with the record's recovery fraction reported, and the CALL "
                 "stage within enforced bands on the peptides both runs folded (every EXACT, TOLERANCE and BAND row must pass).\n\n")
-        o.write("Files compared (the record keeps the production lane's file names; the run is read under the package's names):\n\n"
-                "| record file (expected_chr21/) | run file (<lane>/) |\n|---|---|\n")
+        o.write("Files compared (the record keeps the production run's file names; the run is read under the package's names):\n\n"
+                "| record file (expected_chr21/) | run file (output/rescue/) |\n|---|---|\n")
         for k, v in RUN_FILE.items(): o.write(f"| `{k}` | `{v}` |\n")
         o.write("\n" + "\n".join(R) + "\n")
     print(f"[compare] VERDICT {verdict} -> {lane}/results/compare_{tag}_chr{ch}.md")
@@ -115,9 +115,9 @@ REQ = [f"{exp}/seed_summary.chr{ch}.json", f"{exp}/run_metrics.chr{ch}.txt", f"{
 missing = [p for p in REQ if not os.path.exists(p)]
 check("EXACT", "record files present (expected_chr21 of the example bundle)", not missing, f"missing {len(missing)}: {missing[:3]}" if missing else f"{len(REQ)} files")
 if missing:
-    R.append(""); R.append(f"The production record is incomplete at `{exp}` (Step 2 installs it from the example bundle, `expected_chr21/`); the comparison stops here.")
+    R.append(""); R.append(f"The production record is incomplete at `{exp}` (Step 3 installs it from the example bundle, `expected_chr21/`); the comparison stops here.")
     finish()
-check("EXACT", "run trees named (PPR_SEED_OUT, PPR_TFASTY_OUT, lane)", bool(seed) and bool(tfasty) and os.path.isdir(lane), f"seed={seed or 'unset'} tfasty={tfasty or 'unset'} lane={lane}")
+check("EXACT", "run trees named (Pseudopipe_rescue_SEED_OUT, Pseudopipe_rescue_TFASTY_OUT, rescue folder)", bool(seed) and bool(tfasty) and os.path.isdir(lane), f"seed={seed or 'unset'} tfasty={tfasty or 'unset'} rescue={lane}")
 # ---- EXACT: stages 0-6
 sj = json.load(open(f"{seed}/downstream/evalue_1e-04_recovered/summary.json")) if seed and os.path.exists(f"{seed}/downstream/evalue_1e-04_recovered/summary.json") else {}
 se = json.load(open(f"{exp}/seed_summary.chr{ch}.json")) if os.path.exists(f"{exp}/seed_summary.chr{ch}.json") else {}

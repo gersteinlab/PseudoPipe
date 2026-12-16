@@ -7,20 +7,20 @@
 # filter_peptides_for_folding.sbatch -- evaluate the selector's objects of ONE chromosome (RESCUE_CHR) and launch its MSA job.
 #
 # What it does (CPU, minutes), in order:
-#   1. prepare_rescue_run.py register --verify         refuses to go on unless the frozen settings register still matches the lane
+#   1. prepare_rescue_run.py register --verify         refuses to go on unless the frozen settings register still matches the rescue folder
 #   2. filter_peptides_for_folding.py gates      Gate S, Gate P, the object per locus, the fold tiers; exit 3 when a tier in
 #                                        RESCUE_STOP_TIERS passes more than RESCUE_STOP_FACTOR x its forecast
 #   3. filter_peptides_for_folding.py cds-guard     the OD-18 parent-CDS guard, per locus, when RESCUE_OD18=ON
-#   4. appends a provenance block to results/chr<N>/PROVENANCE.txt
+#   4. appends a provenance block to chr<N>/PROVENANCE.txt
 #   5. submits run_msa.sbatch: job name rescue_msa with --dependency=singleton (one MSA job at a time); with RESCUE_MSA_CHAIN=ON
 #      it also waits afterany the previous chromosome's MSA job while that is still queued.
 # Invocation (bin/runRescuePanel.sh chain does this):
 #   sbatch --dependency=afterok:<selector array>[,afterany:<previous filter job>],singleton \
-#          --export=ALL,RESCUE_CONFIG=<lane>/rescue.config,RESCUE_CHR=<N> \
+#          --export=ALL,RESCUE_CONFIG=<rescue folder>/rescue.config,RESCUE_CHR=<N> \
 #          -o logs/filter_chr<N>_%j.log scripts/filter_peptides_for_folding.sbatch
-# Inputs : rescue.config (RESCUE_CHR from the environment), the selector tables under results/chr<N>/, logs/_jobids.txt
-# Outputs: results/chr<N>/{objects.tsv,gateS_blocked.tsv,cds_guard.tsv,PROVENANCE.txt},
-#          results/chr<N>/structure/pep/{peptide_metrics.tsv,peptides_fold.fa} (cds-guard keeps a .before_cds_guard copy of each
+# Inputs : rescue.config (RESCUE_CHR from the environment), the selector tables under chr<N>/, logs/_jobids.txt
+# Outputs: chr<N>/{objects.tsv,gateS_blocked.tsv,cds_guard.tsv,PROVENANCE.txt},
+#          chr<N>/structure/pep/{peptide_metrics.tsv,peptides_fold.fa} (cds-guard keeps a .before_cds_guard copy of each
 #          file it rewrites), logs/gates_chr<N>.log, logs/cds_guard_chr<N>.log, one line each in logs/_jobids.txt
 #          and logs/PROGRESS.md
 # Exit   : 0 once the MSA job is submitted; 1 when structure/msa_chunks already exists (the MSA step already ran for this
@@ -28,7 +28,7 @@
 set -eo pipefail
 source "${RESCUE_CONFIG:?}"
 cd "$RESCUE_LANE"
-set +u; [ -n "${PPR_ENV_SETUP:-}" ] && source "$PPR_ENV_SETUP"; module load miniconda >/dev/null 2>&1 || true; conda activate "$CONDA_ENV"
+set +u; [ -n "${ENV_SETUP:-}" ] && source "$ENV_SETUP"; module load miniconda >/dev/null 2>&1 || true; conda activate "$CONDA_ENV"
 CH="chr${RESCUE_CHR}"
 echo "[filter_peptides_for_folding:$CH] job=$SLURM_JOB_ID host=$(hostname) start=$(date -Is) results=$RESCUE_RESULTS"
 [ -e "$RESCUE_RESULTS/structure/msa_chunks" ] && { echo "[filter_peptides_for_folding:$CH] REFUSE: $RESCUE_RESULTS/structure/msa_chunks exists (MSA already ran for this tree)"; exit 1; }

@@ -13,9 +13,9 @@ row order is that of the version of record.  Annotation-free: the only inputs ar
     cap-binding   the loci where the fixed-window cap binds (the window sits inside the locus)
 
 Contract (checked at the start of main()):
-    RESCUE_INPUTS        mandatory: the 16-column contract inputs tsv (results/chr<N>/selector_inputs_<N>.tsv)
+    RESCUE_INPUTS        mandatory: the 16-column contract inputs tsv (chr<N>/selector_inputs_<N>.tsv)
     RESCUE_SELECTOR_OUT  optional: the selector's output root; default <RESCUE_RESULTS>/selector.  Tables land in <selector>/results/.
-    RESCUE_CONFIG        the lane's rescue.config (utils.config); RESCUE_CHR must be exported.
+    RESCUE_CONFIG        the rescue folder's rescue.config (utils.config); RESCUE_CHR must be exported.
     WISECONFIGDIR        exported by the caller (GeneWise needs it); nothing is defaulted here.
 
 ssearch36 runs with the deterministic statistics flags of utils.align (`-z 3`): sw_evalue / sw_bits of the homology table

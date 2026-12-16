@@ -2,7 +2,7 @@
 
 Asserts on every load: RESCUE_CHROMOSOMES is a subset of scope CHROMOSOMES, and no absolute RESCUE_* value resolves into a
 FORBIDDEN run root (values holding a `{` are patterns and are exempt).  RESCUE_CONFIG names the file; without it the file is
-<lane>/rescue.config relative to the scripts directory that holds this package."""
+<rescue folder>/rescue.config relative to the scripts directory that holds this package."""
 import os
 import re
 import sys
@@ -11,7 +11,7 @@ from .seq import bare
 
 _REF = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 _SRC = re.compile(r"^\s*source\s+(\S+)\s*$")
-LANE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))      # <lane>/scripts/utils -> <lane>
+LANE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))      # <rescue folder>/scripts/utils -> <rescue folder>
 CONFIG = os.environ.get("RESCUE_CONFIG", os.path.join(LANE, "rescue.config"))
 
 
@@ -64,7 +64,7 @@ def _parse(path, kv):
 def load(path=None):
     kv = _parse(path or CONFIG, Cfg())
     src = kv.get("_SOURCED", [])
-    assert src and src[0].endswith("scope.config"), "rescue.config must SOURCE a scope.config (<lane>/scope.config)"
+    assert src and src[0].endswith("scope.config"), "rescue.config must SOURCE a scope.config (<rescue folder>/scope.config)"
     scope = set(kv["CHROMOSOMES"].split())
     mine = kv["RESCUE_CHROMOSOMES"].split()
     assert mine, "RESCUE_CHROMOSOMES is empty"

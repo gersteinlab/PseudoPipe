@@ -22,7 +22,7 @@ def submit_job_array(
     output_dir: str,
     time: str = '02:00:00',
     mem_per_cpu: str = '5G',
-    partition: str = os.environ.get('PPR_ARRAY_PARTITION', 'pi_gerstein'),
+    partition: str = os.environ.get('ARRAY_PARTITION', 'pi_gerstein'),
     args: Optional[List[str]] = None,
     max_concurrent: int = 50,
     logger: Optional[logging.Logger] = None
@@ -63,7 +63,7 @@ def submit_job_array(
         f'--time={time}',
         f'--mem-per-cpu={mem_per_cpu}',
         f'--partition={partition}',
-        *(['--requeue'] if os.environ.get('PPR_SLURM_REQUEUE', '1') == '1' else []),  # auto-rerun array tasks preempted on scavenge (avoids silent chunk loss); PPR_SLURM_REQUEUE=0 disables
+        *(['--requeue'] if os.environ.get('REQUEUE', '1') == '1' else []),  # auto-rerun array tasks preempted on scavenge (avoids silent chunk loss); REQUEUE=0 disables
         f'--output={output_dir}/slurm_{job_name}_%A_%a.out',
         f'--error={output_dir}/slurm_{job_name}_%A_%a.err',
         script_path

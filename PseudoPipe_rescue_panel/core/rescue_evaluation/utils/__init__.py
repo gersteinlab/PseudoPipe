@@ -8,5 +8,5 @@ align     -- Biopython identity, GeneWise runner/parser, ssearch36 / tfasty36 ru
 slurm     -- sacct wrappers and job-id bookkeeping for the reports
 
 The entry modules (prepare_rescue_run.py, select_templates.py, filter_peptides_for_folding.py, assign_structure_calls.py, report.py) live in
-<lane>/scripts/ with this package beside them and import it as `from utils import ...`.
+<rescue folder>/scripts/ with this package beside them and import it as `from utils import ...`.
 """

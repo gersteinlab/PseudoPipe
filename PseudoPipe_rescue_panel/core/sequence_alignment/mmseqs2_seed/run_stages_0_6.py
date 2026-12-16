@@ -12,15 +12,15 @@ What it does
 Arguments
     --evalue E      E-value cutoff of stage 0 (default 1e-20; the production value is 1e-04)
     --chr N         chromosome to process; repeat the option for several (default: 1-22, X, Y)
-    --out-label L   output folder name under <PPR_SEED_OUT>/downstream/ (default evalue_<E>, e.g. evalue_1e-20)
+    --out-label L   output folder name under <Pseudopipe_rescue_SEED_OUT>/downstream/ (default evalue_<E>, e.g. evalue_1e-20)
 
 Environment (set by bin/env.sh; read after the arguments are parsed, so --help needs none of it; the script stops
 with a message when one is unset)
-    PPR_STAGES06    folder of the inherited PseudoPipe stages (base_stage.py, modules/stages/*.py)
-    PPR_SEED_OUT    seed tree: reads output/chr<N>/chr<N>.mmseqs2.hits.tsv, writes downstream/<label>/
-    PPR_REF_DIR     reference folder holding gencode.v48.annotation.gtf and the per-chromosome genome FASTA files
+    Pseudopipe_rescue_STAGES06    folder of the inherited PseudoPipe stages (base_stage.py, modules/stages/*.py)
+    Pseudopipe_rescue_SEED_OUT    seed tree: reads output/chr<N>/chr<N>.mmseqs2.hits.tsv, writes downstream/<label>/
+    Pseudopipe_rescue_REF_DIR     reference folder holding gencode.v48.annotation.gtf and the per-chromosome genome FASTA files
 
-Outputs, under <PPR_SEED_OUT>/downstream/<label>/
+Outputs, under <Pseudopipe_rescue_SEED_OUT>/downstream/<label>/
     blast/processed/<N>_{P,M}_blastHits (+ .sorted)   stage 0 hit files, plus / minus strand
     pgenes/{plus,minus}/gff/<stage folder>/<N>.*       stage 2-6 GFF and FASTA files; stage logs in pgenes/<strand>/log/
     summary.json                                       per chromosome: hits per strand, survivors of each stage per
@@ -48,17 +48,17 @@ STRAND_SUFFIX = {'+': 'P', '-': 'M'}
 @dataclass
 class Folders:
     """The three folders named by the environment (see the header)."""
-    stages: Path      # PPR_STAGES06
-    seed_out: Path    # PPR_SEED_OUT
-    reference: Path   # PPR_REF_DIR
+    stages: Path      # Pseudopipe_rescue_STAGES06
+    seed_out: Path    # Pseudopipe_rescue_SEED_OUT
+    reference: Path   # Pseudopipe_rescue_REF_DIR
 
 
 def folders_from_environment():
-    """Read PPR_STAGES06, PPR_SEED_OUT and PPR_REF_DIR; stop with a message when one is unset."""
+    """Read Pseudopipe_rescue_STAGES06, Pseudopipe_rescue_SEED_OUT and Pseudopipe_rescue_REF_DIR; stop with a message when one is unset."""
     values = []
-    for name, meaning in [("PPR_STAGES06", "folder of the inherited PseudoPipe stage classes"),
-                          ("PPR_SEED_OUT", "seed tree with output/chr<N>/ hit tables"),
-                          ("PPR_REF_DIR", "reference folder with the GENCODE GTF and genome FASTA files")]:
+    for name, meaning in [("Pseudopipe_rescue_STAGES06", "folder of the inherited PseudoPipe stage classes"),
+                          ("Pseudopipe_rescue_SEED_OUT", "seed tree with output/chr<N>/ hit tables"),
+                          ("Pseudopipe_rescue_REF_DIR", "reference folder with the GENCODE GTF and genome FASTA files")]:
         value = os.environ.get(name)
         if not value:
             sys.exit(f"{name} is not set ({meaning}); source bin/env.sh first")
@@ -181,7 +181,7 @@ def main():
     parser.add_argument("--chr", dest="chromosomes", metavar="CHROMS", action="append", default=None,
                         help="chromosome to process; repeat for several (default: all)")
     parser.add_argument("--out-label", default=None,
-                        help="output folder name under PPR_SEED_OUT/downstream/ (default: evalue_<E>)")
+                        help="output folder name under Pseudopipe_rescue_SEED_OUT/downstream/ (default: evalue_<E>)")
     args = parser.parse_args()
     folders = folders_from_environment()
     stages = import_stage_classes(folders.stages)

@@ -2,13 +2,13 @@
 """report.py -- the REPORTING side of the rescue chain in one module.
 Nothing here feeds a CALL: every table annotates, never filters.
 
-  python3 report.py positives                                      -> results/chrN/positives_table.tsv
-  python3 report.py timing                                         -> results/chrN/timing_per_candidate.tsv
+  python3 report.py positives                                      -> chrN/positives_table.tsv
+  python3 report.py timing                                         -> chrN/timing_per_candidate.tsv
   python3 report.py aggregate  --chrs "21" --tag <tag>             -> results/<tag>_{positives,objects,funnel,gateP}.tsv
   python3 report.py seq-rescue --tag <tag> [--objects <path>]      -> results/seq_rescue_panel1_<tag>.tsv, _counts.tsv,
                                                                       results/seq_rescue_reparent_<tag>.tsv
   python3 report.py summary    --tag <tag> --chrs "21" --out REPORT_<tag>.md [--validation-chrs ...]
-                                                                   -> <lane>/REPORT_<tag>.md
+                                                                   -> results/REPORT_<tag>.md
 
 Config: `C = config.load()` reads ${RESCUE_CONFIG} (which SOURCES scope.config); the run chromosome comes from ${RESCUE_CHR}.
 `aggregate` and `summary` default RESCUE_CHR to the first chromosome of --chrs, `seq-rescue` to "X" (genResults.sh exports it).
@@ -23,7 +23,7 @@ positives (per chromosome; one row per folded locus; REPORTING SIDE -- the only 
   fam_coherent : the selected parent's own SwissProt accession, or a SwissProt hit whose GN= equals the parent symbol, among
                  the Foldseek hits at E <= 1e-3
   n_same_parent: loci on the chromosome sharing the final parent gene; krab_znf name flag
-  od18_*       : the OD-18 parent-CDS guard's features, joined from results/chrN/cds_guard.tsv by (arm, label)
+  od18_*       : the OD-18 parent-CDS guard's features, joined from chrN/cds_guard.tsv by (arm, label)
   prod_*       : frontend_pass values of the representative candidate under the PIPELINE parent
   production   : the comparator panel's CALL for the representative candidate (SHARED / NEW / LOST relative to positives); the
                  package ships a header-only stub -> every row reads not_in_panel -> NEW(never_folded), reported as such, never a finding
@@ -31,13 +31,13 @@ timing: fold = each chunk's ColabFold log.txt, sum of '<model> took X.Xs' lines 
   line and the next one (+ wall = delta of the Query timestamps; the last query closes at 'Done'); msa = structure/logs/msa.log,
   'Query i/N: <key>' timestamp to the next Query / 'Saved ...pickle'. Any subset is then costed by summation, never by re-running.
 aggregate: the positive set + every object + the per-chromosome funnel + the Gate P swap-win distribution over the completed
-  chromosome trees (a chromosome is completed when results/chrN/positives_table.tsv exists; others are listed as pending).
+  chromosome trees (a chromosome is completed when chrN/positives_table.tsv exists; others are listed as pending).
 seq-rescue: (1) PANEL 1, the sequence-rescue rule (identity >= 0.70 AND coverage >= 0.70 AND n_exons == 1 AND (n_stops >= 1 OR
   n_shifts >= 1)) on frontend_pass, labelled with ONE genomic context (gencode_pseudogene_L1 [2way] > gencode_pseudogene_L2 >
   lncRNA > protein_coding_intron > IG_TR > intergenic; bedtools intersect) + parent_symbol; (2) EXPLORATORY reparent-route list:
   Tier A objects with ident_w >= 0.70 and NOT inside the parent's own CDS, columns copied from the objects table.
 summary: the run report from the aggregate tables, logs/_jobids.txt + sacct (per-step wall = Elapsed of the step's own jobs;
-  queue wait apart).
+  queue wait apart), and the GPU models of the fold tasks (chrN/structure/logs/gpu_*.txt, the nvidia-smi -L of each task).
 """
 import argparse
 import collections
@@ -116,7 +116,7 @@ def cmd_positives(a):
         for r in read_tsv(f):
             od18[(r["arm"], r["label"])] = r
     prod = {r["cand_id"]: r for r in read_tsv(C["RESCUE_PRODUCTION_PANEL"])}
-    acc2gn, seq2acc = swissprot(f"{C['PROJECT_ROOT']}/data/reference/uniprot_sprot.fasta")
+    acc2gn, seq2acc = swissprot(f"{C['PROJECT_ROOT']}/reference/uniprot_sprot.fasta")
     prot = read_fasta(C["PROTEOME_FA"])
     anchors = dict(C.pairs("RESCUE_ANCHORS"))
     rows = []
@@ -283,7 +283,7 @@ def cmd_aggregate(a):
     read = read_tsv_crlf
     pos, objs, funnel, gatep = [], [], [], []
     for c in a.chrs.split():
-        res = f"{lane}/results/chr{c}"
+        res = f"{lane}/chr{c}"
         row = dict(chrom=f"chr{c}", status="pending")
         inp = f"{res}/selector_inputs_{c}.tsv"
         if os.path.exists(inp):
@@ -391,7 +391,7 @@ def cmd_seq_rescue(a):
     lane, R = C["RESCUE_LANE"], C["RESCUE_LANE"] + "/results"
     ann = C["FRONTEND_ANNOTATION_BEDS"]
     ref = f"{lane}/frontend/ref"
-    tmp = f"{R}/_seq_rescue_tmp"
+    tmp = f"{lane}/_seq_rescue_tmp"
     os.makedirs(tmp, exist_ok=True)
     rows = read_tsv(C["RESCUE_FRONTEND_PASS"])
     cols = list(rows[0].keys())
@@ -528,6 +528,20 @@ def _timing_row(lane, c, funnel, proj):
     return row
 
 
+GPU_LINE = re.compile(r"^GPU \d+: (.+?) \(UUID")
+
+
+def gpu_models(lane, chrs):
+    """Fold tasks per GPU model, from each task's nvidia-smi -L (chrN/structure/logs/gpu_<array>_<i>.txt). A task on a broken
+    GPU records no model line and is not counted (section 7 counts those)."""
+    n = collections.Counter()
+    for c in chrs:
+        for f in glob.glob(f"{lane}/chr{c}/structure/logs/gpu_*.txt"):
+            for m in sorted({mm.group(1) for mm in map(GPU_LINE.match, open(f)) if mm}):
+                n[m] += 1
+    return n
+
+
 def cmd_summary(a):
     os.environ.setdefault("RESCUE_CHR", a.chrs.split()[0])
     C = config.load()
@@ -539,8 +553,8 @@ def cmd_summary(a):
     gatep = {r["chrom"]: r for r in read(f"{R}/{a.tag}_gateP.tsv")}
     L = []
     L.append(f"# {a.out.replace('.md', '')} — rescue panel (S1 + the OD-18 parent-CDS guard per locus), chromosomes {a.chrs}")
-    L.append(f"\nGenerated {dt.datetime.now().astimezone().isoformat(timespec='minutes')} by `scripts/report.py summary` from `results/{a.tag}_*.tsv` "
-             f"(report.py aggregate), `logs/_jobids.txt` + sacct. Register: `SETTINGS_REGISTER.md` (frozen; revisions in `logs/register_md5.txt`).\n")
+    L.append(f"\nGenerated {dt.datetime.now().astimezone().isoformat(timespec='minutes')} by `output/rescue/scripts/report.py summary` from `results/{a.tag}_*.tsv` "
+             f"(report.py aggregate), `output/rescue/logs/_jobids.txt` + sacct. Register: `output/rescue/SETTINGS_REGISTER.md` (frozen; revisions in `output/rescue/logs/register_md5.txt`).\n")
     # ---- 1. run checks
     L.append("## 1. Run checks (STOP lines)\n")
     stops = [ln.strip() for ln in open(f"{lane}/logs/PROGRESS.md") if "**STOP**" in ln]
@@ -589,6 +603,11 @@ def cmd_summary(a):
             pend = [c for c in chrs if funnel.get(f"chr{c}", {}).get("status") != "done"]
             L.append(f"All 24 chromosomes are in this report; pending: {pend or 'none'}. The MSA wall includes the server's RATELIMIT / PENDING waits "
                      f"and the hung-client recoveries of the stall watchdog.")
+    gm = gpu_models(lane, chrs)
+    L.append("\nGPU models of the fold tasks (`nvidia-smi -L`, `output/rescue/chrN/structure/logs/gpu_*.txt`): "
+             + (", ".join(f"{m} ×{k}" for m, k in gm.most_common()) if gm else "none recorded") + ". "
+             "The reference run folded on NVIDIA A100 GPUs only; on other models AlphaFold2 output can differ slightly, so a call close to a "
+             "cutoff may change.")
     # ---- 6. limits
     L.append("\n## 6. Limits\n")
     L.append("- No labelled negatives: specificity is unmeasured; the parent-CDS objects (OD-18 removals) and the Gate P-blocked Alu-parent swaps are the first concrete negative sets.")
@@ -601,7 +620,7 @@ def cmd_summary(a):
     wd = collections.Counter(ln.split()[2] for ln in open(f"{lane}/logs/PROGRESS.md") if "stall watchdog: no new a3m" in ln)
     L.append("\n## 7. Incidents and recoveries\n")
     if ref:
-        L.append("Fold arrays completed by a refold of their incomplete chunks (`scripts/refold_missing.sh`; same `run_alphafold.sbatch` call, "
+        L.append("Fold arrays completed by a refold of their incomplete chunks (`output/rescue/scripts/refold_missing.sh`; same `run_alphafold.sbatch` call, "
                  "same chunks as built by `run_msa.sbatch`, complete chunks kept).\n")
         L.append("| chromosome | chunks refolded | fold array | Foldseek | CALL | excluded nodes | submitted |")
         L.append("|---|---|---|---|---|---|---|")
@@ -615,7 +634,7 @@ def cmd_summary(a):
     if wd:
         L.append(f"MSA stall watchdog (hung ColabFold client killed, the resume loop re-fetched the outstanding queries): {sum(wd.values())} events "
                  f"({', '.join(f'{k} ×{v}' for k, v in sorted(wd.items()))}); every chromosome reconciles n(fasta) = n(a3m) = n(rank_001).")
-    out = f"{lane}/{a.out}"
+    out = f"{R}/{a.out}"
     open(out, "w").write("\n".join(L) + "\n")
     print(f"[report] wrote {out} ({len(L)} lines)")
     return 0
@@ -625,9 +644,9 @@ def cmd_summary(a):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="reporting side of the rescue chain: positives | timing | aggregate | seq-rescue | summary")
     sp = ap.add_subparsers(dest="cmd", required=True)
-    p = sp.add_parser("positives", help="per-chromosome vetting table -> results/chrN/positives_table.tsv")
+    p = sp.add_parser("positives", help="per-chromosome vetting table -> chrN/positives_table.tsv")
     p.set_defaults(fn=cmd_positives)
-    p = sp.add_parser("timing", help="per-candidate MSA/fold seconds -> results/chrN/timing_per_candidate.tsv")
+    p = sp.add_parser("timing", help="per-candidate MSA/fold seconds -> chrN/timing_per_candidate.tsv")
     p.set_defaults(fn=cmd_timing)
     p = sp.add_parser("aggregate", help="genome-wide tables -> results/<tag>_{positives,objects,funnel,gateP}.tsv")
     p.add_argument("--chrs", required=True, help='chromosomes, e.g. "21" or "X 1 11 14"')
@@ -641,7 +660,7 @@ def main(argv=None):
     p.add_argument("--tag", required=True)
     p.add_argument("--chrs", required=True)
     p.add_argument("--validation-chrs", default="2 6 19 22", help="accepted for compatibility; no validation gate is part of the report")
-    p.add_argument("--out", required=True, help="file name, written into the lane directory")
+    p.add_argument("--out", required=True, help="file name, written into results/ (the run folder's results/)")
     p.set_defaults(fn=cmd_summary)
     a = ap.parse_args(argv)
     return a.fn(a)

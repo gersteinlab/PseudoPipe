@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Reformat PseudoPipe v1 TBLASTN output (tabular, one split*.Out per query batch) into the BED-like hit table that the
-template selector reads (select_templates.py; installed as data/pseudopipe_output/ppipe_exons_hits.bed). The shipped chr21
+template selector reads (select_templates.py; installed as input/pseudopipe/ppipe_exons_hits.bed). The shipped chr21
 slice of that table was produced the same way; this script reconstructs the format column for column:
     chr<subject>  sstart  send  query_ENSP  evalue  pident:length:mismatch:gapopen:qstart:qend  chr<subject>_sstart_send  (send-sstart)
     convert_tblastn_hits.py --blast-dir <dir with split*.Out> --out <ppipe_exons_hits.bed> [--chr 21 ...]

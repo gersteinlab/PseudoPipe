@@ -1,8 +1,8 @@
-# Pseudopipe_rescue_panel settings register (lane copy; frozen by `prepare_rescue_run.py register --freeze` at `runRescuePanel.sh init`)
+# Pseudopipe_rescue_panel settings register (rescue folder copy; frozen by `prepare_rescue_run.py register --freeze` at `runRescuePanel.sh init`)
 
-This lane runs the version of record (configuration S1 + the OD-18 parent-CDS guard, frozen 2026-09-22, run
+This rescue folder runs the version of record (configuration S1 + the OD-18 parent-CDS guard, frozen 2026-09-22, run
 genome-wide 2026-09-22 to 2026-09-29). Every scientific knob below is read from `rescue.config` and
-`scope.config` in this lane; both files and this register are md5-frozen in `logs/register_md5.txt`, and
+`scope.config` in this rescue folder; both files and this register are md5-frozen in `logs/register_md5.txt`, and
 `filter_peptides_for_folding.sbatch` refuses to launch the structure steps when they changed. The only permitted later changes are
 forecast keys appended by `prepare_rescue_run.py forecast` and lines in the `## Revisions` section (`prepare_rescue_run.py register --revise`).
 

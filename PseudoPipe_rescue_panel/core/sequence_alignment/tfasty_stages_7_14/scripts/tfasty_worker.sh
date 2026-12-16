@@ -49,9 +49,9 @@ if [ ! -f "$MANIFEST" ]; then
 fi
 
 # Set up environment
-[ -n "${PPR_ENV_SETUP:-}" ] && source "$PPR_ENV_SETUP"
+[ -n "${ENV_SETUP:-}" ] && source "$ENV_SETUP"
 module load miniconda 2>/dev/null || true
-conda activate "${CONDA_ENV:-genomics_toolkit}" 2>/dev/null || true
+conda activate "${CONDA_ENV:-pseudopipe_rescue}" 2>/dev/null || true
 
 # Verify Python is available
 if ! command -v python &> /dev/null; then

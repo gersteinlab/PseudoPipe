@@ -2,7 +2,7 @@
 # ==============================================================================
 # check_tfasty_completeness.sh -- did the TFASTY stage (PseudoPipe stages 7-14) of one chromosome finish completely?
 #
-#   bash check_tfasty_completeness.sh <chr> [run_root]       run_root defaults to PPR_TFASTY_OUT (bin/env.sh)
+#   bash check_tfasty_completeness.sh <chr> [run_root]       run_root defaults to Pseudopipe_rescue_TFASTY_OUT (bin/env.sh)
 # Reads <run_root>/chr<N>/pipeline.log -- never run_metrics.txt's "TFASTY Output" line, which always reads 0 -- and
 # checks, per strand: 'Merged N alignments' equals the N of 'Created M chunks (N sequences, 500/chunk)'; no 'TFASTY
 # merge incomplete'; sacct reports every task of every TFASTY array COMPLETED (a requeued task counts by its final state);
@@ -10,14 +10,14 @@
 # <N>.sptrembl.all.{gff,fa} are non-empty.
 # Counts (run_metrics.txt, last TOTALS block): Final Genes per strand and in total. Final/TFASTY_Input outside 0.45-0.65
 # is a WARN; one strand below 0.6 of its sibling, the signature of a lost TFASTY chunk, is a FAIL.
-# Output: the report on stdout and in PPR_LANE/results/tfasty_check/completeness_chr<N>.txt, last line 'RESULT: PASS' or
+# Output: the report on stdout and in Pseudopipe_rescue_TFASTY_OUT/checks/completeness_chr<N>.txt, last line 'RESULT: PASS' or
 # 'RESULT: FAIL'. Exit 0 = PASS, 1 = FAIL (or no pipeline.log). bin/runTfasty.sh --check runs it per chromosome.
 # ==============================================================================
 set -eo pipefail
 CHR=${1:?usage: check_tfasty_completeness.sh <chr> [run_root]}
-RUN=${2:-${PPR_TFASTY_OUT:?source bin/env.sh first}}
-LANE=${PPR_LANE:?}
-CK=$LANE/results/tfasty_check; mkdir -p "$CK"
+RUN=${2:-${Pseudopipe_rescue_TFASTY_OUT:?source bin/env.sh first}}
+TFO=${Pseudopipe_rescue_TFASTY_OUT:?source bin/env.sh first}
+CK=$TFO/checks; mkdir -p "$CK"
 D=$RUN/chr$CHR; LOG=$D/pipeline.log
 OUT=$CK/completeness_chr$CHR.txt
 FAIL=0

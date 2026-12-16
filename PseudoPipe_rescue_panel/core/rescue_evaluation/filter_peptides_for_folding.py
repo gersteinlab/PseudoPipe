@@ -3,19 +3,19 @@
 fold tiers) and the OD-18 parent-CDS guard, in one file.
 
   python3 filter_peptides_for_folding.py gates [--scope run]
-        every chromosome of RESCUE_CHROMOSOMES -> results/chr<N>/objects.tsv (54 columns), results/chr<N>/gateS_blocked.tsv,
-        results/chr<N>/structure/pep/{peptide_metrics.tsv,peptides_fold.fa} (the Tier A objects = F15: one peptide per locus,
+        every chromosome of RESCUE_CHROMOSOMES -> chr<N>/objects.tsv (54 columns), chr<N>/gateS_blocked.tsv,
+        chr<N>/structure/pep/{peptide_metrics.tsv,peptides_fold.fa} (the Tier A objects = F15: one peptide per locus,
         the locus's own GeneWise peptide).  Exit 3 = STOP gate (a tier in RESCUE_STOP_TIERS passes more than RESCUE_STOP_FACTOR x
         its forecast; the chain halts).
   python3 filter_peptides_for_folding.py cds-guard [--scope run]
         the OD-18 parent-CDS guard PER LOCUS: reads the fold manifest `evaluate` wrote (always from the *.before_cds_guard backups
         once they exist: idempotent), computes CDS overlap of the object footprint against the protein-coding exon mask (CDS lines
         of the scope GTF, gene_type protein_coding; cached per chromosome set under RESCUE_CDS_CACHE) and the TFASTY features of
-        the parent on the footprint, logs every decision to results/chr<N>/cds_guard.tsv (23 columns) and rewrites both manifest
+        the parent on the footprint, logs every decision to chr<N>/cds_guard.tsv (23 columns) and rewrites both manifest
         files (header-only when nothing survives).
 
 Config: C = utils.config.load() (RESCUE_CONFIG names the file; RESCUE_CHR sets the chromosome).  Reads ONLY prediction-side
-files: results/chr<N>/selector_inputs_<N>.tsv, the selector's selection / genewise / pep.fa, the cap-binding list, the fold
+files: chr<N>/selector_inputs_<N>.tsv, the selector's selection / genewise / pep.fa, the cap-binding list, the fold
 manifest.  NO GENCODE *pseudogene* annotation is read; the CDS mask is the gene annotation the front end already uses.
 
 Rules (values from rescue.config, never typed):
@@ -35,7 +35,7 @@ Rules (values from rescue.config, never typed):
   OD-18      an object is REMOVED iff object_in_parent_gene == 1 AND n_stops == 0 AND n_shifts == 0 AND ident_w >
              RESCUE_OD18_MAX_IDENT; objects overlapping the parent's CDS but carrying disabling mutations or lower identity are
              RETAINED.  Removal is PER LOCUS: a peptide shared by several loci stays in peptides_fold.fa while any carrier
-             survives.  tfasty36 runs with deterministic statistics (`-z 3`, utils.align; PPR_FASTA_STATS= gives the legacy
+             survives.  tfasty36 runs with deterministic statistics (`-z 3`, utils.align; FASTA_STATS= gives the legacy
              shuffled statistics).
 """
 import argparse
@@ -297,7 +297,7 @@ def evaluate(C, scope):
 
 # ====================================================================== cds-guard
 def cds_bed_for(C, chroms):
-    """The protein-coding exon mask at CDS level, from the scope GTF (built once per chromosome set; lane-level cache)."""
+    """The protein-coding exon mask at CDS level, from the scope GTF (built once per chromosome set; rescue-folder-level cache)."""
     tag = "_".join(chroms)
     cache = C.get("RESCUE_CDS_CACHE") or f"{C['RESCUE_RESULTS']}/ref"
     bed = f"{cache}/cds_protein_coding_chr{tag}.bed"

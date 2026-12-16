@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""prepare_rescue_run.py -- the lane's bookkeeping commands of the rescue chain (one file, argparse subcommands).
+"""prepare_rescue_run.py -- the rescue folder's bookkeeping commands of the rescue chain (one file, argparse subcommands).
 
   register     [--freeze | --revise REASON | --verify]  the frozen settings register (md5 record in logs/register_md5.txt); verify = default
-  build-inputs                                          the selector inputs: results/chr<N>/selector_inputs_<N>.tsv + loci_<N>.tsv
+  build-inputs                                          the selector inputs: chr<N>/selector_inputs_<N>.tsv + loci_<N>.tsv
   forecast     --chr N [--write]                        the STOP-gate forecast keys RESCUE_FORECAST_TIER{A,B}_chr<N> (exact fraction)
   config       [--check | --get KEY]                    --check every scope.config path + every RESCUE_* path (the default), or print one key
 
@@ -44,7 +44,7 @@ def now():
 
 
 def register_paths(C):
-    """(the two frozen files, logs/register_md5.txt, logs/register_revisions) of the lane."""
+    """(the two frozen files, logs/register_md5.txt, logs/register_revisions) of the rescue folder."""
     lane = C["RESCUE_LANE"]
     return [f"{lane}/SETTINGS_REGISTER.md", f"{lane}/rescue.config"], f"{lane}/logs/register_md5.txt", f"{lane}/logs/register_revisions"
 
@@ -81,7 +81,7 @@ def register_freeze(files, out, arch):
         fh.write(f"frozen_at\t{now()}\trevision 1; archived copies in {d}\n")
         for p in files:
             fh.write(f"md5\t{md5(p)}\t{p}\n")
-        fh.write("note\tfrozen BEFORE the first fold/MSA job of this lane was submitted; filter_peptides_for_folding.sbatch verifies these md5s before launching the structure steps\n")
+        fh.write("note\tfrozen BEFORE the first fold/MSA job of this rescue folder was submitted; filter_peptides_for_folding.sbatch verifies these md5s before launching the structure steps\n")
     print(open(out).read())
     return 0
 
@@ -242,7 +242,7 @@ def cmd_build_inputs(a):
 # ====================================================================== forecast
 # The STOP-gate forecast rule, instantiated per chromosome with the EXACT fraction:
 #     forecast_A(N) = round(199/451 x n_loci_N)      forecast_B(N) = round(136/451 x n_loci_N)     (round half up)
-# where n_loci_N = the chromosome's blind-merged pool-D loci (results/chrN/loci_N.tsv, written by build-inputs).
+# where n_loci_N = the chromosome's blind-merged pool-D loci (chrN/loci_N.tsv, written by build-inputs).
 # Basis = the tier sizes measured on the calibration chromosome (199 / 136 of 451).
 #   default: print the keys and VERIFY them against rescue.config if present (exit 1 on a mismatch or, without --write, if absent)
 #   --write: append RESCUE_FORECAST_TIER{A,B}_chrN=<value> to rescue.config when absent (the caller then runs register --revise)
@@ -257,7 +257,7 @@ def rhu(x):
 def cmd_forecast(a):
     C = config.load()
     lane = C["RESCUE_LANE"]
-    loci = f"{lane}/results/chr{a.chr}/loci_{a.chr}.tsv"
+    loci = f"{lane}/chr{a.chr}/loci_{a.chr}.tsv"
     n = len(tsv.read_tsv(loci))
     fa, fb = rhu(Fraction(FA * n, N0)), rhu(Fraction(FB * n, N0))
     print(f"[forecast] chr{a.chr}: n_loci={n} -> forecast Tier A = round({FA}/{N0} x {n}) = {fa}; Tier B = round({FB}/{N0} x {n}) = {fb}")
@@ -335,7 +335,7 @@ def cmd_config(a):
 
 # ====================================================================== CLI
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="prepare_rescue_run.py", description="lane bookkeeping of the rescue chain: register | build-inputs | forecast | config")
+    ap = argparse.ArgumentParser(prog="prepare_rescue_run.py", description="rescue folder bookkeeping of the rescue chain: register | build-inputs | forecast | config")
     sub = ap.add_subparsers(dest="subcommand", required=True, metavar="<subcommand>")
 
     r = sub.add_parser("register", help="the frozen register of SETTINGS_REGISTER.md + rescue.config (logs/register_md5.txt); no flag = --verify")
@@ -345,7 +345,7 @@ def main(argv=None):
     g.add_argument("--verify", action="store_true", help="exit 0 only if both md5s match the most recent record (the default)")
     r.set_defaults(func=cmd_register)
 
-    b = sub.add_parser("build-inputs", help="write results/chr<N>/selector_inputs_<N>.tsv + loci_<N>.tsv for RESCUE_CHROMOSOMES")
+    b = sub.add_parser("build-inputs", help="write chr<N>/selector_inputs_<N>.tsv + loci_<N>.tsv for RESCUE_CHROMOSOMES")
     b.set_defaults(func=cmd_build_inputs)
 
     f = sub.add_parser("forecast", help="the STOP-gate forecast keys of one chromosome (verify, or --write when absent)")

@@ -2,349 +2,398 @@
 
 ## Introduction
 
-`Pseudopipe_rescue_panel` looks for human pseudogenes that fall below PseudoPipe’s usual detection thresholds.
-It searches the GRCh38 genome for copies of protein-coding genes and excludes loci already reported by PseudoPipe v1.
+`Pseudopipe_rescue_panel` detects human pseudogene candidates at **marginal loci**, genomic regions
+that exhibit pseudogene signatures but fall outside PseudoPipe v2’s standard call set. PseudoPipe’s
+homology cutoffs (≥40% amino acid identity and E-value ≤10⁻¹⁰) can exclude divergent or fragmented matches.
 
-The **sequence panel** identifies single-exon copies that closely match a parent protein but contain a stop codon or
-frameshift. For copies with lower sequence identity, the **structure panel** asks whether the reconstructed peptide
-can fold into a recognizable protein structure. The pipeline reports the two sets of results separately.
+Protein folds often change more slowly than amino acid sequences. In the “twilight zone” of roughly
+20–35% identity, sequence alignments alone are poor predictors of shared structure
+([Rost, 1999](https://doi.org/10.1093/protein/12.2.85) and
+[Sahakyan et al., 2026](https://doi.org/10.1002/pro.70397)).
+We simulated pseudogene decay in the absence of purifying selection to maintain protein function,
+and found some predicted folds of pseudogene candidate loci remained recognizable even below 40% sequence identity to the parent protein.
 
-## Run the chromosome 21 example
+The structural rescue panel uses AlphaFold2 to model peptides reconstructed from marginal loci.
+It flags a locus as a pseudogene candidate when the model passes the confidence check and Foldseek
+finds a significant match. This pipeline extends genome-wide pseudogene detection to loci whose protein-coding
+ancestry is difficult to establish from sequence homology alone.
 
-Start with chromosome 21 (chr21) to check your installation against a reference run. Follow Steps 0–8, then
-[generate and check the results](#step-10-generate-and-check-the-results). [Step 9](#step-9-run-all-chromosomes-optional)
-explains how to run all 24 chromosomes.
+## Contents
 
-**Workflow**
+- [Introduction](#introduction)
+- [Run the whole genome](#run-the-whole-genome)
+- [Where to find the results](#where-to-find-the-results)
+- [Chromosome 21 quick test](#chromosome-21-quick-test)
+- [References](#references)
 
-MMseqs2 search → TFASTY realignment → candidate filtering → sequence and structure assessment → results
+## Run the whole genome
+
+Follow Steps 0–10 to analyze **chromosomes 1–22, X and Y**. To check your installation first, run the
+[chromosome 21 quick test](#chromosome-21-quick-test), which repeats the same steps for one chromosome.
+The **reference run** is the genome-wide run of September 2026 that produced the counts in Step 10.
 
 The commands below use the scripts in [bin/](bin/). The [core/](core/) directory contains the analysis code,
-[ext/](ext/) contains the SLURM jobs and helpers, and [config/](config/) contains the settings. See the
-[input guide](data/README.md) for the source, version and purpose of each dataset.
+[ext/](ext/) contains the SLURM jobs and helpers, and [config/](config/) contains the settings. Steps 5–8 submit
+SLURM jobs and Steps 9–10 run in your shell; each step says what to wait for before the next one.
 
 ### Step 0. Install the software
 
-Use a Linux cluster with **SLURM**. You need `sbatch` and `squeue` to submit and monitor jobs, and access to
-`sacct` to verify that the alignment jobs finished and to generate the final report.
+#### Create the pipeline environment
 
 ```bash
-git clone https://github.com/xyu67/Pseudopipe_rescue_panel.git
-cd Pseudopipe_rescue_panel
-conda env create -f environment.yml
-conda activate genomics_toolkit
+git clone https://github.com/gersteinlab/PseudoPipe.git
+cd PseudoPipe/PseudoPipe_rescue_panel
+conda env create -n pseudopipe_rescue -f environment.yml
+conda activate pseudopipe_rescue
 ```
 
-The [Conda environment](environment.yml) includes Python 3.11, Biopython, tqdm, MMseqs2, FASTA36
-(`tfasty36` and `ssearch36`), Wise2 (`genewise`), Foldseek, BEDTools, samtools and wget.
+These are all 12 direct dependencies in [environment.yml](environment.yml), from `conda-forge` and `bioconda`.
 
-| Additional requirement | What to prepare |
+| Purpose | Conda packages |
 | --- | --- |
-| ColabFold | Install ColabFold 1.5.5 with AlphaFold2 weights, or use a cluster installation. |
-| GPU | Each folding task uses one GPU. The reference run used NVIDIA A100 GPUs with 40 or 80 GB of memory. |
-| Network | The node that generates multiple sequence alignments (MSAs) must reach the public ColabFold server. |
-| Disk space | Allow about 30 GB for chr21, including 9 GB for Foldseek databases, or 250 GB for all chromosomes. |
+| Python and data processing | `python=3.11`, `biopython=1.85`, `tqdm=4.67`, `numpy=2.1`, `pandas=2.2` |
+| Sequence searches and alignments | `mmseqs2=15.6f452`, `fasta3=36.3.8` (FASTA36 tools `tfasty36` and `ssearch36`), `wise2=2.4.1` (`genewise`) |
+| Structure searches | `foldseek=9.427df8a` |
+| Genomic intervals and FASTA indexing | `bedtools=2.31.0`, `samtools=1.18` |
+| Downloads | `wget` (version unspecified) |
 
-If you install ColabFold yourself, run these commands in its own Python environment. Return to
-`genomics_toolkit` before Step 1.
+#### Set up ColabFold
+
+Step 8 uses [ColabFold 1.5.5](https://github.com/sokrypton/ColabFold/tree/v1.5.5) for multiple sequence
+alignments (MSAs) and AlphaFold2-ptm predictions. ColabFold has its own Python environment, separate from
+`pseudopipe_rescue`, because their Biopython and NumPy versions differ. Jobs call ColabFold’s Python executable
+directly, so you do not activate its environment for a run.
+
+**Use your cluster’s ColabFold 1.5.5 if it has one.** The reference runs used the SBGrid installation on
+Yale’s McCleary cluster, which already includes the AlphaFold2 weights. Nothing needs installing; Step 1 points
+the pipeline to it.
+
+**Otherwise, install your own copy in three steps.** This route was not used for the reference runs, but it
+installs the [same ColabFold revision](https://github.com/sokrypton/ColabFold/tree/1648d2335943f9a483b6a803ebaea3e76162c788)
+as the SBGrid installation.
+
+**1. Create the environment** on shared storage, from a node with access to Conda, GitHub, PyPI and
+`storage.googleapis.com`. Continue when `pip check` reports no broken requirements.
 
 ```bash
-pip install 'colabfold[alphafold]==1.5.5'
-python -m colabfold.download
+conda create -n colabfold -c conda-forge python=3.10 pip -y
+conda activate colabfold
+python -m pip install --find-links https://storage.googleapis.com/jax-releases/jax_cuda_releases.html \
+    'colabfold[alphafold] @ git+https://github.com/sokrypton/ColabFold.git@1648d2335943f9a483b6a803ebaea3e76162c788' \
+    'jax[cuda12_pip]==0.4.28' 'tensorflow-cpu==2.16.1' 'numpy==1.26.4' 'biopython==1.82' \
+    'chex==0.1.86' 'flax==0.8.3' 'optax==0.2.2' 'orbax-checkpoint==0.5.11' 'tensorstore==0.1.59'
+python -m pip check
 ```
 
-### Step 1. Set the input and output directories
+**2. Download the AlphaFold2 weights** (the
+[`alphafold2_ptm` parameters](https://github.com/sokrypton/ColabFold/blob/v1.5.5/colabfold/download.py))
+into the same environment with the block below.
 
-From the repository root, create two directories outside the package. Choose a location that your compute nodes
-can access. The examples below use directories next to the repository.
+**3. Save the two paths** the block prints, the Python executable (`COLABFOLD_PY`) and the folder that holds
+`params/` (`COLABFOLD_DATA`), for [Step 1](#step-1-configure-slurm-and-colabfold). The last line returns you to
+`pseudopipe_rescue`.
 
 ```bash
-mkdir -p ../ppr_input ../ppr_output
-source bin/env.sh ../ppr_input ../ppr_output
+python - <<'PY'
+import sys
+from pathlib import Path
+from colabfold.download import download_alphafold_params
+
+data = Path(sys.prefix) / "share" / "colabfold"
+download_alphafold_params("alphafold2_ptm", data)
+print(f"COLABFOLD_PY={sys.executable}")
+print(f"COLABFOLD_DATA={data}")
+PY
+conda activate pseudopipe_rescue
 ```
 
-Check the paths printed by `env.sh`. **`PPR_DATA`** points to the input directory, **`PPR_OUT`** to the output
-directory and **`PPR_HOME`** to the repository. The script also defines the commands used below, such as
-`$downloadInputs` and `$runSeed`.
+### Step 1. Configure SLURM and ColabFold
 
-Repeat the `source` command in each new shell after activating Conda. A warning about the CPU partition is
-expected until you configure SLURM in Step 3.
-
-### Step 2. Download the chr21 inputs
+Pipeline jobs use the **cluster settings** in `config/cluster.env`. From `PseudoPipe/PseudoPipe_rescue_panel/`, run the commands below to **create the file from [the example](config/cluster.env.example) if needed and open it in `nano`**. Use the table below to set your SLURM partitions and ColabFold paths. Change only the value after `=` in each `NAME=value` line, review any optional settings such as your SLURM account, and save the file.
 
 ```bash
-$downloadInputs --chr 21 --example
-```
-
-The download uses about 10 GB and usually takes 30–90 minutes. Most of that time goes to the Foldseek
-databases. The script places the inputs under `$PPR_DATA/data/`.
-
-| Input | Use |
-| --- | --- |
-| Ensembl 114 human proteome and GRCh38 chromosome FASTAs | Search the soft-masked genome, then realign matches against unmasked DNA. |
-| GENCODE v48 and UCSC RepeatMasker | Identify coding regions, repeats and known pseudogenes. |
-| PseudoPipe v1 calls and TBLASTN hits | Exclude previously reported loci and identify possible parent proteins. |
-| CATH50, PDB, AFDB/Swiss-Prot and UniProt Swiss-Prot | Search for structural matches and annotate the matching proteins. |
-
-The [example bundle](https://github.com/xyu67/Pseudopipe_rescue_panel/releases) supplies the reference proteome,
-chr21 annotations and TBLASTN hits, and the results used for comparison in Step 10. If you already have the
-archive, unpack it and point the download script to the extracted directory.
-
-```bash
-tar xzf example_chr21.tar.gz
-$downloadInputs --chr 21 --example --example-from example_chr21
-```
-
-**For a comparable run**, keep the default [PseudoPipe v1 calls](data/controls/). The reference run used
-these 15,973 calls to exclude previously reported loci. To use your own [PseudoPipe](https://github.com/gersteinlab/PseudoPipe) results, add
-`--v1-calls /path/to/pgene.txt` to the download command. Supply the 14-column PseudoPipe table with chromosome
-names such as `21` and `X`. Changing the exclusion set changes which candidates can be recovered.
-
-### Step 3. Configure SLURM and ColabFold
-
-Copy the [cluster configuration](config/cluster.env.example) once and edit the copy for your site.
-
-```bash
-cp config/cluster.env.example config/cluster.env
+test -f config/cluster.env || cp config/cluster.env.example config/cluster.env
 nano config/cluster.env
 ```
 
-Replace the example partitions, GPU constraint and installation path with your cluster’s values.
+| Setting in `config/cluster.env` | Example | What to enter |
+| --- | --- | --- |
+| `CPU_PARTITION` | `day` | Partition for every CPU job; it must accept jobs of 24 hours. |
+| `GPU_PARTITION` | `gpu` | Partition for the AlphaFold2 jobs. |
+| `GPU_CONSTRAINT` | `a100` | Enter the SLURM constraint for your GPU model. Each fold job looks for it in the GPU name, ignoring case. Leave it empty to allow any GPU or if the constraint does not appear in the GPU name. The reference run used only A100 GPUs. The call cutoffs were calibrated on those folds, so other GPU models may slightly change calls near a cutoff. |
+| `COLABFOLD_ROOT` | `/path/to/colabfold/1.5.5` | Your cluster's ColabFold 1.5.5: the folder that contains `colabfold-conda/` and `colabfold/`. |
+| `COLABFOLD_PY`, `COLABFOLD_DATA` | — | For your own copy or another layout, the two paths printed in Step 0; leave `COLABFOLD_ROOT` empty. |
+| `ENV_SETUP` | `/path/to/conda/etc/profile.d/conda.sh` | Only if your cluster has no `module load miniconda`: the script that lets jobs activate Conda. |
+
+### Step 2. Define the working directory and analysis scope
+
+Next, we choose where to store the run’s inputs, intermediate files and results (`RUN_DIR`) and which chromosomes
+to analyze (`CHROMS`).
+
+Run the commands below from the package folder, `PseudoPipe/PseudoPipe_rescue_panel/`.
+
+- **To use the default run folder**, leave the first line unchanged. `$PWD` is the full path to your current
+  working directory, so the run folder will be `/path/to/PseudoPipe/PseudoPipe_rescue_panel/runs/genome/`.
+- **To use another disk**, replace `$PWD/runs/genome` in the `RUN_DIR` line below with a full path without spaces.
+  Make sure the compute nodes can access the folder and the disk has enough free space for the run.
+
+For a genome-wide run, keep the `CHROMS` list below (chromosomes 1–22, X and Y).
 
 ```bash
-PPR_CPU_PARTITION=day
-PPR_GPU_PARTITION=gpu
-PPR_GPU_CONSTRAINT=a100
-CONDA_ENV=genomics_toolkit
-COLABFOLD_ROOT=/path/to/colabfold
+RUN_DIR="$PWD/runs/genome"     # the run folder; input/, output/ and results/ go here
+source bin/env.sh "$RUN_DIR"   # creates or reuses the run folder; loads the settings and commands
+CHROMS="1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 X Y"
 ```
 
-Leave `PPR_GPU_CONSTRAINT` empty if your cluster does not require a GPU model. If your ColabFold installation
-uses a different directory layout, set `COLABFOLD_PY` to its Python executable and `COLABFOLD_DATA` to the
-directory containing `params/`. Set `WISECONFIGDIR` if Wise2’s `wisecfg` directory is outside the Conda environment.
+Check that [env.sh](bin/env.sh) prints your run folder and, on its last line, your partitions and ColabFold Python.
+In each new terminal, run `conda activate pseudopipe_rescue` and repeat these three lines before you continue.
 
-Reload the settings and check the printed CPU and GPU partitions. Job submission requires `PPR_CPU_PARTITION`.
+### Step 3. Download the inputs
+
+This step downloads the public references (Ensembl, GENCODE, RepeatMasker, UniProt and the Foldseek databases) and
+two files from a [PseudoPipe](https://github.com/gersteinlab/PseudoPipe/tree/main/PseudoPipe2.0) run on GRCh38 that
+the repository provides ([sources](data/README.md)): the 15,973 PseudoPipe pseudogene calls, which Step 7 uses to remove known pseudogenes, and
+the raw TBLASTN hits (about 390 MB), which suggest more parent proteins in Step 8. Run it on a node with internet
+access and about 20 GB of memory.
 
 ```bash
-source bin/env.sh ../ppr_input ../ppr_output
+"$downloadInputs" --chr "$CHROMS" --with-report-gtfs
+wget -qO- https://github.com/xyu67/Pseudopipe_rescue_panel/releases/download/v1.0-rc1/ppipe_exons_hits.GRCh38.bed.gz \
+    | gunzip > "$RUN_DIR/input/pseudopipe/ppipe_exons_hits.bed"
 ```
 
-### Step 4. Index the inputs and check the installation
+Continue when the first command ends with `[download] done` (`NOTE` lines are expected) and the second finishes
+without an error. The first command skips files that are already present, so you can rerun it after an interruption.
+
+**To use your own PseudoPipe v2 results**, run the two commands below instead of the downloads above. Replace the example paths with the paths to your final pseudogene calls and raw TBLASTN output folder.
 
 ```bash
-$processInputs --chr 21
+"$downloadInputs" --chr "$CHROMS" --with-report-gtfs --v1-calls /path/to/your.pgene.txt
+python3 ext/helpers/convert_tblastn_hits.py --blast-dir /path/to/ppipe_output/blast/output \
+    --out "$RUN_DIR/input/pseudopipe/ppipe_exons_hits.bed"
 ```
 
-This command indexes the FASTA files, builds or reuses the annotation BED files, and checks the software,
-databases and input paths. **Continue when the last line reports `0 missing`.** The warning about chr21-only
-annotations is expected for this example. If an item is missing, correct its path or install it and repeat this step.
+### Step 4. Check the installation
 
-### Step 5. Find candidate regions with MMseqs2 and PseudoPipe stages 0–6
+This step indexes the inputs and checks the software, databases and input files. Continue when the last line reports
+`0 missing` and no warnings remain; most lines name their fix.
 
 ```bash
-$runSeed --chr 21
+"$processInputs" --chr "$CHROMS"
 ```
 
-This submits two SLURM jobs. MMseqs2 searches chr21 for matches to the human proteome. Once that search
-succeeds, PseudoPipe removes matches in protein-coding exons, merges overlapping hits and extends the remaining
-regions for realignment.
-
-**Save the second job ID**, labeled `stages 0-6`. You will use it in Step 6. The final line printed by
-`$runSeed` includes the next command with the correct ID. On eight CPUs, the chr21 search took about
-25–30 minutes, followed by a few minutes for PseudoPipe.
-
-### Step 6. Realign and classify candidates with TFASTY (stages 7–14)
-
-If Step 5 is still running, use its second job ID in place of `123456`. SLURM will wait for that job to succeed.
-If both jobs have already succeeded, omit `--after 123456`.
+The next block checks that ColabFold starts and finds all five AlphaFold2 weight files. Continue when it prints
+`ColabFold 1.5.5` and `Found all five AlphaFold2-ptm parameter files`.
 
 ```bash
-$runTfasty --chr 21 --after 123456
+"$COLABFOLD_PY" -m colabfold.batch --help > /dev/null
+"$COLABFOLD_PY" - <<'PY'
+import os
+from importlib.metadata import version
+from pathlib import Path
+
+params = Path(os.environ["COLABFOLD_DATA"]) / "params"
+print("ColabFold", version("colabfold"))
+if not (params / "download_finished.txt").is_file():
+    raise SystemExit("ColabFold cannot confirm the weight download. Repeat Step 0 for the weights.")
+for i in range(1, 6):
+    with (params / f"params_model_{i}_ptm.npz").open("rb") as weights:
+        if not weights.read(1):
+            raise SystemExit(f"Empty weights file: {weights.name}")
+print("Found all five AlphaFold2-ptm parameter files")
+PY
 ```
 
-TFASTY aligns each candidate region to its proposed parent protein. PseudoPipe then refines the alignments,
-assembles exons and classifies the candidates. The chr21 run typically takes 10–25 minutes.
-
-After the `tfasty_chr21` job finishes, check that every region on both strands was aligned and included in the
-final output.
+The last block checks that a CPU node can reach the [public ColabFold server](https://github.com/sokrypton/ColabFold/tree/v1.5.5#faq),
+which builds the MSAs in Step 8 and receives the peptide sequences; this test sends none. Any status code, even `404`,
+means that the server is reachable; for an error, ask your administrator about outbound HTTPS to `api.colabfold.com`.
 
 ```bash
-$runTfasty --check 21
+srun --partition="$CPU_PARTITION" ${ACCOUNT:+--account="$ACCOUNT"} ${QOS:+--qos="$QOS"} --ntasks=1 --time=00:02:00 \
+    "$COLABFOLD_PY" -c '
+import requests
+from colabfold.utils import DEFAULT_API_SERVER
+response = requests.get(DEFAULT_API_SERVER, timeout=15, allow_redirects=False)
+print(DEFAULT_API_SERVER, response.status_code)
+'
 ```
 
-**Look for `RESULT: PASS` before continuing.** If the check fails, review
-`$PPR_OUT/lane/results/tfasty_check/completeness_chr21.txt` for missing alignments or failed jobs.
+### Step 5. Search the genome with MMseqs2
 
-### Step 7. Set up the rescue run and filter candidates
+This step searches each chromosome with every protein in the
+[Ensembl release 114 human proteome](https://ftp.ensembl.org/pub/release-114/fasta/homo_sapiens/pep/Homo_sapiens.GRCh38.pep.all.fa.gz).
+When all searches have succeeded, a second job removes matches in protein-coding exons, merges overlapping matches
+and extends each region for realignment.
+
+**Monitor job progress** by running `"$runRescuePanel" status` at any time from this step onward. It lists queued and running jobs. Starting from Step 7, it also displays the latest progress messages.
 
 ```bash
-$runRescuePanel init --chromosomes "21"
-$runRescuePanel frontend --sbatch
+"$runSeed" --chr "$CHROMS"
 ```
 
-Run `init` once per output directory. It copies the scripts into `$PPR_OUT/lane/`, records the chromosome list
-and saves checksums of the settings. Later jobs verify these settings before running. For a fresh run, choose
-a new output directory in Step 1.
+### Step 6. Realign each region with TFASTY
 
-The `frontend` command reads the stage 14 GFF files and keeps candidates with at least 30% sequence identity.
-It removes candidates that overlap a PseudoPipe v1 call or a coding sequence (CDS), or have at least half
-their length covered by repeats.
+TFASTY realigns each region to its parent protein and assembles one candidate per region. The pipeline processes
+up to eight chromosomes at a time. The long time limits allow for the titin region on chromosome 2.
 
-**Wait for the filtering job to finish.** Look for `filters passed, tables published` in
-`$PPR_OUT/lane/logs/PROGRESS.md`. The two tables below appear in `$PPR_OUT/lane/frontend/results/`.
-It is normal for `init` to report these files as missing before filtering finishes.
+**You can submit Step 6 immediately after submitting Step 5.** The first command retrieves the ID of the job
+that merges and extends matches in Step 5. In the second command, `--after "$SEED_JOB"` tells SLURM to start
+realignment only after that job succeeds. If Step 5 has already finished successfully, run only the second
+command and omit `--after "$SEED_JOB"`.
 
-| File | Which candidates it contains |
+```bash
+SEED_JOB=$(grep -o 'STAGES_0_6=[0-9]*' "$RUN_DIR/output/seed/logs/_jobids.txt" | tail -1 | cut -d= -f2)
+"$runTfasty" --chr "$CHROMS" --after "$SEED_JOB" --maxc 8 --task-time 16:00:00 --orch-time 23:59:00
+```
+
+When `"$runRescuePanel" status` no longer lists any `tfasty_chr` jobs, run the command below to check that
+every alignment was merged. **Continue to Step 7 when you see `[tfasty] CHECK PASS`.**
+
+```bash
+"$runTfasty" --check "$CHROMS"
+```
+
+### Step 7. Filter the candidates
+
+The first command creates `$RUN_DIR/output/rescue/` and copies the scripts and settings needed for Steps 7–9 into this folder. The filter tables appear as `[MISSING]` at this stage because the next job generates them. The second command submits a SLURM job to identify **marginal candidates**. It removes candidates that overlap a PseudoPipe call or a protein-coding sequence, or whose genomic regions are at least 50% covered by repeats. Of the remaining candidates, those with **< 70% amino acid identity** to the parent protein proceed to structural evaluation in Step 8, while those with **≥ 70% identity** proceed to sequence-based evaluation in Step 10.
+
+```bash
+"$runRescuePanel" init --chromosomes "$CHROMS"
+"$runRescuePanel" frontend --sbatch
+```
+
+Wait for `filters passed, tables published` in the `status` output, usually after a few minutes; if the job ends
+without it, read `$RUN_DIR/output/rescue/logs/frontend_<job ID>.log`.
+
+**Keep the pipeline code and settings unchanged during the run.** Step 8 stops if it detects changes to the files recorded in Step 7.
+
+### Step 8. Predict structures and assign calls
+
+For each chromosome, `chain` merges overlapping candidates into loci and submits a series of SLURM jobs that run
+automatically in sequence. These jobs select a parent template protein for each locus, reconstruct the locus’s
+peptide, filter the peptides for folding, build MSAs on the public ColabFold server, predict structures with
+AlphaFold2, search for similar structures with Foldseek and assign structure calls.
+
+**Leave `$CHROMS` unquoted** so the shell passes each chromosome to `chain` as a separate argument.
+
+```bash
+"$runRescuePanel" chain $CHROMS
+```
+
+The command ends with `[chain] follow with: runRescuePanel.sh status`. MSA jobs run one chromosome at a time to limit
+requests to the public server, so they take much of the run time; the reference run took about one week and used
+67 A100 GPU-hours.
+
+### Step 9. Wait for every chromosome
+
+The loop lists chromosomes that have not yet produced their final table, `positives_table.tsv`. The `grep` command
+displays any `STOP` messages. **Continue to Step 10 when the loop prints nothing and all errors have been resolved.**
+
+```bash
+"$runRescuePanel" status
+for c in $CHROMS; do test -s "$RUN_DIR/output/rescue/chr$c/positives_table.tsv" || echo "Waiting for chr$c"; done
+grep -F '**STOP**' "$RUN_DIR/output/rescue/logs/PROGRESS.md"
+```
+
+**Troubleshooting**
+
+- **A `STOP` message appears.** Check the log file indicated in the message.
+- **A chromosome remains unfinished, but no `rescue_` jobs are running or queued.** Check `select_chr<N>_*.log`,
+  `filter_chr<N>_*.log` and `gates_chr<N>.log` in `$RUN_DIR/output/rescue/logs/`.
+- **`fold batch does NOT reconcile`.** Run `"$runRescuePanel" refold <N>` to rerun incomplete folding batches for chromosome `<N>`.
+
+### Step 10. Collect the results
+
+This step combines the **structure calls** from Step 8 across all chromosomes and applies the **sequence rescue rule**
+to candidates with ≥70% amino acid identity to their parent proteins. It writes both sets of results and the run
+report, `REPORT_genome.md`, to `$RUN_DIR/results/`.
+
+To start this step before the last chromosome finishes, add `--wait --wait-max 192` and run the command in a
+session that stays open, such as `tmux`.
+
+```bash
+"$genResults" --tag genome --chrs "$CHROMS"
+```
+
+Check the report for 24 completed chromosomes and no `STOP` lines. See [Where to find the results](#where-to-find-the-results).
+
+Expect about 670 structure calls and 300 sequence rescues; the reference run reported 670 and 298. Counts differ by a
+few percent between identical runs, because TFASTY estimates E-values from shuffled sequences, and further with newer
+releases of the Ensembl proteome, the Foldseek and MSA databases, other PseudoPipe files or other GPU models.
+
+## Where to find the results
+
+Everything a run reads and writes is in its run folder, `$RUN_DIR` from Step 2. **The results are in
+`$RUN_DIR/results/`**; start with the run report, `REPORT_genome.md`. The other folders hold the inputs and the
+intermediate files of each step.
+
+```text
+$RUN_DIR/                     the run folder from Step 2, by default runs/genome/
+├── input/                    references and PseudoPipe files (Step 3)
+├── output/                   intermediate files and job logs
+│   ├── seed/                 MMseqs2 search (Step 5)
+│   ├── tfasty/               TFASTY realignment and its checks (Step 6)
+│   └── rescue/               filter and structure steps (Steps 7–9)
+│       ├── logs/PROGRESS.md  progress messages and STOP lines
+│       ├── frontend/         filter tables (Step 7)
+│       └── chr<N>/           one folder per chromosome, ending with positives_table.tsv
+└── results/                  final tables and run report (Step 10)
+```
+
+| File in `$RUN_DIR/results/` | What it contains |
 | --- | --- |
-| `frontend_pass.tsv` | All candidates that pass the filters. Step 10 uses this table for sequence rescue. |
-| `poolD.tsv` | Candidates with less than 70% sequence identity. Step 8 evaluates their structures. |
+| `REPORT_genome.md` | Run summary: STOP lines, counts per chromosome, run times and GPU models. |
+| `genome_pgenes.txt` | One row per structure call, with coordinates, parent protein and match scores. |
+| `genome_positives.tsv` | Detailed annotations for the same structure calls. |
+| `seq_rescue_panel1_genome.tsv` | One row per sequence rescue. Each is a single-exon candidate with ≥70% parent coverage, ≥70% identity and a premature stop codon or frameshift. |
+| `genome_objects.tsv` | Every locus, including those removed before folding. |
+| `genome_funnel.tsv` | Counts per chromosome, from low-identity candidates to structure calls. |
+| `RUN_RECORD_genome.txt` | Code revision, tool versions and input checksums. |
 
-### Step 8. Predict structures and assess the matches
+Each folded locus gets one of four labels in the `CALL` column. A model passes the confidence check if at least 15% of
+its residues have pLDDT > 70 or at least 50 consecutive residues do; the E-value is that of the best Foldseek match
+across the three databases.
 
-```bash
-$runRescuePanel chain 21
-$runRescuePanel status
-```
+| `CALL` | Structure call | Meaning |
+| --- | :---: | --- |
+| `STRUCT_RESCUE` | yes | The model passes, and the best match has E ≤ 0.001 and a 3Di-TM score ≥ 0.50. |
+| `STRUCT_HIT` | yes | The model passes, and the best match has E ≤ 0.001 and a 3Di-TM score < 0.50. |
+| `FOLDABLE_NO_HIT` | no | The model passes, but no match has E ≤ 0.001. |
+| `DISORDERED` | no | The model fails the confidence check, whatever its matches. |
 
-The `chain` command groups nearby candidates into loci and schedules the analysis below. Run `status` again
-at any time to see recent progress and queued jobs.
+## Chromosome 21 quick test
 
-1. **Select a parent protein.** The pipeline compares possible parents from MMseqs2 and TBLASTN. It uses
-   protein similarity and GeneWise alignments to select a reference protein and reconstruct a peptide for each locus.
-2. **Check peptide length before changing parents.** A replacement must produce a peptide at least 30 amino
-   acids long and at least half as long as the peptide reconstructed with the original parent.
-3. **Check repeatedly selected parents.** If the same gene is proposed as a replacement at three or more
-   loci on this chromosome, each replacement also needs at least 90% identity between the peptide and the
-   proposed parent protein. If either check fails, the pipeline keeps the original parent at that locus.
-4. **Filter peptides for folding.** The pipeline checks peptide length and alignment score and excludes
-   matches that appear to come from the parent gene’s own coding sequence.
-5. **Predict and compare structures.** ColabFold generates MSAs and runs AlphaFold2 on a GPU. Foldseek
-   compares the highest-ranked models with CATH50, PDB and AFDB/Swiss-Prot.
-6. **Classify each locus.** The pipeline combines model confidence with the best Foldseek match, then adds
-   annotations for known pseudogenes and protein families.
+This smaller run checks your installation against the [chr21 reference run](data/example/chr21_record/). Follow
+Steps 1–10 with the changes below; the test still needs SLURM, the public MSA server and a GPU.
 
-For chr21, generating MSAs took about 2.5–3 hours on the public server. Folding used about two A100 GPU-hours.
-When reporting finishes, look for `$PPR_OUT/lane/results/chr21/positives_table.tsv`. It lists **every folded
-locus** and marks structural positives in the `positive` column.
-
-### Step 9. Run all chromosomes (optional)
-
-**For the chr21 example, skip to Step 10.** For a genome-wide run, repeat Step 1 with fresh input and output
-directories. The example includes chr21-only annotations and hits. Download the full references and convert
-the `split*.Out` files from your PseudoPipe v1 TBLASTN search into a genome-wide hit table.
+**Step 2.** Use a separate run folder and chromosome 21 only.
 
 ```bash
-ALL="1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 X Y"
-$downloadInputs --all
-python3 "$PPR_HOME/ext/helpers/convert_tblastn_hits.py" \
-    --blast-dir /path/to/blast_output \
-    --out "$PPR_DATA/data/pseudopipe_output/ppipe_exons_hits.bed"
-$processInputs --chr "$ALL"
+RUN_DIR="$PWD/runs/chr21"
+source bin/env.sh "$RUN_DIR"
+CHROMS="21"
 ```
 
-For additional annotation labels in the report, add `--with-report-gtfs` to the download command. This downloads
-GENCODE v27, GENCODE v43 and Ensembl 114 annotations (about 4.4 GB extra).
-
-After the input check passes, submit the seed search.
+**Step 3.** Replace both download commands with this one. `--example` installs the
+[example bundle](data/README.md#chr21-example-bundle): the chr21 annotations and PseudoPipe hits, the reference run's
+proteome and its chr21 results. The download uses about 10 GB and takes 30–90 minutes.
 
 ```bash
-$runSeed --all
+"$downloadInputs" --chr "$CHROMS" --example
 ```
 
-Replace `123456` with the new stages 0–6 job ID. Up to eight chromosomes can run at once.
+**Step 4.** A warning that the annotation files are chr21 slices is expected.
+
+**Steps 5–9.** Run them as written. The search and realignment take about one hour, the MSAs from 11 minutes to a few
+hours, depending on the server's load, and folding about two A100 GPU-hours.
+
+**Step 10.** Use the tag `example` and compare the run with the reference run. Continue when the terminal prints
+`VERDICT PASS`; `$RUN_DIR/results/compare_example_chr21.md` lists each check. The comparison requires exact counts up
+to stages 0–6 and allows ±10% for selected later counts, because TFASTY E-values and the public MSA databases vary between runs.
 
 ```bash
-$runTfasty --all --maxc 8 --after 123456
+"$genResults" --tag example --chrs "$CHROMS" --compare
 ```
-
-When all TFASTY jobs finish, check every chromosome.
-
-```bash
-$runTfasty --check all
-```
-
-Once all chromosomes pass, initialize the run and submit the filtering job.
-
-```bash
-$runRescuePanel init --chromosomes "$ALL"
-$runRescuePanel frontend --sbatch
-```
-
-Wait for both tables from Step 7 before starting the structural analysis.
-
-```bash
-$runRescuePanel chain $ALL
-```
-
-MSA jobs run one chromosome at a time to limit requests to the public server. The reference run took about
-one week and used 67 A100 GPU-hours.
-
-### Step 10. Generate and check the results
-
-For the **chr21 example**, run the following command after Step 8. The `--compare` option checks your results
-against the reference files installed with `--example`.
-
-```bash
-$genResults --tag example --chrs "21" --compare
-```
-
-For a **genome-wide run**, use the chromosome list from Step 9.
-
-```bash
-$genResults --tag genome --chrs "$ALL"
-```
-
-If jobs are still running, add `--wait` to either command. The script waits up to 48 hours for all requested
-chromosomes. It exits early if the progress log shows `STOP` for a chromosome whose results are missing.
-Use `--wait-max` with `--wait` to change the time limit in hours.
-
-## Read the results
-
-Start with **`$PPR_OUT/lane/REPORT_example.md`** for a summary of the chr21 run. The main tables are in
-`$PPR_OUT/lane/results/`. The filenames below use the tag `example`.
-
-| File | What to look for |
-| --- | --- |
-| `example_pgenes.txt` | One row per structural positive, with coordinates, parent protein and match scores. |
-| `example_positives.tsv` | Detailed annotations for the structural positives. |
-| `seq_rescue_panel1_example.tsv` | Candidates that meet the sequence rescue criteria. |
-| `example_funnel.tsv` | Counts at each step, from candidate selection through structural classification. |
-| `compare_example_chr21.md` | Each comparison with the chr21 reference and the final verdict. |
-
-**Sequence rescues** have at least 70% sequence identity and 70% coverage, a single exon and at least one
-stop codon or frameshift.
-
-**Structural positives** require a model that passes the confidence check and a Foldseek match with an
-E-value ≤ 0.001. The best match determines the classification.
-
-- **`STRUCT_RESCUE`** means the 3Di-TM score is at least 0.50.
-- **`STRUCT_HIT`** means the 3Di-TM score is below 0.50.
-
-The report also shows whether the match belongs to the parent protein’s family. This annotation does not
-affect the classification.
-
-### Expected outputs for chr21
-
-Look for **`VERDICT PASS`** at the end of the comparison. These two runs illustrate how counts can vary.
-
-| Measure | Reference run (September 2026) | Example run (December 9, 2026) |
-| --- | ---: | ---: |
-| Distinct peptides folded | 127 | 124 |
-| Structural positives | 16 | 18 |
-| Of those, `STRUCT_RESCUE` | 11 | 11 |
-| Sequence rescues | 3 | 3 |
-
-The comparison requires exact counts for the seed search and stages 0–6. It allows ±10% for selected later
-counts and checks structural classifications on peptides shared by both runs. TFASTY estimates E-values from
-shuffled sequences, and the public MSA databases and AlphaFold2 predictions can vary between runs.
-
-The current package uses deterministic FASTA36 statistics (`-z 3`) when it compares possible parents and
-checks for the parent’s own coding sequence. In a comparison on chr21, this changed the selected parent for
-2 of 252 loci. The earlier TFASTY realignment in Step 6 still uses shuffled sequences.
-
-You can inspect the [reference results](data/example/chr21_record/) without running the pipeline. To trace a
-new run, see `results/RUN_RECORD_example.txt` under `$PPR_OUT/lane/` for the code revision, tool versions
-and input checksums.
 
 ## References
 

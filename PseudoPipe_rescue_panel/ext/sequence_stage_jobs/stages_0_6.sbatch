@@ -13,10 +13,10 @@
 # Invocation (bin/runSeed.sh submits it afterok the seed search):
 #   sbatch --export=ALL,CHRS="2 6 19 22" [--time=...] stages_0_6.sbatch
 #   CHRS  space-separated chromosome names (1-22, X, Y)
-# Inputs : PPR_SEED_OUT/output/chr<N>/chr<N>.mmseqs2.hits.tsv (seed_search.sbatch); the module PPR_SEED_DIR/run_stages_0_6.py,
-#          which also needs PPR_STAGES06 (the inherited stage classes) and PPR_REF_DIR (GENCODE GTF, genome) from bin/env.sh
-# Outputs: PPR_SEED_OUT/downstream/evalue_1e-04_recovered/pgenes/{plus,minus}/gff/extended/<N>.extended.{gff,fa} and
-#          .../summary.json (one entry per chromosome); PPR_LANE/results/tfasty_check/stages_0_6_<date>_pre_{entries.json,md5.txt}
+# Inputs : Pseudopipe_rescue_SEED_OUT/output/chr<N>/chr<N>.mmseqs2.hits.tsv (seed_search.sbatch); the module Pseudopipe_rescue_SEED_DIR/run_stages_0_6.py,
+#          which also needs Pseudopipe_rescue_STAGES06 (the inherited stage classes) and Pseudopipe_rescue_REF_DIR (GENCODE GTF, genome) from bin/env.sh
+# Outputs: Pseudopipe_rescue_SEED_OUT/downstream/evalue_1e-04_recovered/pgenes/{plus,minus}/gff/extended/<N>.extended.{gff,fa} and
+#          .../summary.json (one entry per chromosome); Pseudopipe_rescue_SEED_OUT/checks/stages_0_6_<date>_pre_{entries.json,md5.txt}
 # run_stages_0_6.py rewrites summary.json with only the chromosomes of its own call, so this job backs the file up first
 # and merges {**backup, **new} afterwards. The chromosomes already listed are PROTECTED: the job refuses to re-run one of
 # them, checks afterwards that their summary entries are unchanged (JSON-equal; a change is fatal) and reports whether
@@ -28,10 +28,10 @@
 # ==============================================================================
 set -eo pipefail
 : "${CHRS:?CHRS='2 6 19 22'}"
-: "${PPR_SEED_OUT:?source bin/env.sh first}"; : "${PPR_SEED_DIR:?}"; : "${PPR_LANE:?}"
-DS=$PPR_SEED_OUT/downstream/evalue_1e-04_recovered
+: "${Pseudopipe_rescue_SEED_OUT:?source bin/env.sh first}"; : "${Pseudopipe_rescue_SEED_DIR:?}"; : "${Pseudopipe_rescue_PANEL_OUT:?}"
+DS=$Pseudopipe_rescue_SEED_OUT/downstream/evalue_1e-04_recovered
 SUMMARY=$DS/summary.json
-CK=$PPR_LANE/results/tfasty_check
+CK=$Pseudopipe_rescue_SEED_OUT/checks
 mkdir -p "$CK"
 TAG="$(date +%Y%m%d_%H%M%S)"
 echo "[stages_0_6] chrs='$CHRS' job=$SLURM_JOB_ID host=$(hostname) start=$(date -Is)"
@@ -55,10 +55,10 @@ for c in $CHRS; do
   for x in $PROT; do [ "$x" = "$c" ] && { echo "[stages_0_6] REFUSE: chr$c already present in $SUMMARY (protected)"; exit 1; }; done
 done
 
-set +u; [ -n "${PPR_ENV_SETUP:-}" ] && source "$PPR_ENV_SETUP"; module load miniconda 2>/dev/null || true; conda activate "${CONDA_ENV:-genomics_toolkit}"; set -u
+set +u; [ -n "${ENV_SETUP:-}" ] && source "$ENV_SETUP"; module load miniconda 2>/dev/null || true; conda activate "${CONDA_ENV:-pseudopipe_rescue}"; set -u
 ARGS=(); for c in $CHRS; do ARGS+=(--chr "$c"); done
 T0=$(date +%s)
-python3 "$PPR_SEED_DIR/run_stages_0_6.py" --evalue 1e-04 --out-label evalue_1e-04_recovered "${ARGS[@]}"
+python3 "$Pseudopipe_rescue_SEED_DIR/run_stages_0_6.py" --evalue 1e-04 --out-label evalue_1e-04_recovered "${ARGS[@]}"
 echo "[stages_0_6] run_stages_0_6.py done in $(( $(date +%s) - T0 )) s"
 
 # ---- AFTER: merge {**backup, **new} (new takes precedence), chromosome keys in numeric order

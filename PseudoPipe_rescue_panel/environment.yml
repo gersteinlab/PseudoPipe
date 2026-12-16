@@ -1,5 +1,5 @@
 # conda environment of the Yale production runs (tool versions as run; conda-forge + bioconda)
-name: genomics_toolkit
+name: pseudopipe_rescue
 channels:
   - conda-forge
   - bioconda

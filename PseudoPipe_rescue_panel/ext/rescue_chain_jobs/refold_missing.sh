@@ -8,7 +8,7 @@
 # dir is moved aside (fold_chunks_incomplete/) so the refold writes a fresh dir, like every other chunk. Nodes with a recorded broken GPU
 # (logs/badgpu/*.tsv, written by run_alphafold.sbatch) and RESCUE_FOLD_EXCLUDE are excluded. It refuses while a fold job of this chromosome is still
 # queued (two jobs must never write the same chunk dir). RESCUE_DRYRUN=1 lists what would be refolded, moves nothing and submits nothing.
-# Inputs : results/chr<N>/structure/{msa_chunks/, fold_chunks/, logs/badgpu/}
+# Inputs : chr<N>/structure/{msa_chunks/, fold_chunks/, logs/badgpu/}
 # Outputs: the fold array -> foldrec -> call chain; one REFOLD line in logs/_jobids.txt and one line in logs/PROGRESS.md.
 # Exit   : 0 a refold chain was submitted (dry run: incomplete chunks listed); 1 nothing to refold or refused (the caller then writes the STOP line).
 set -eo pipefail
